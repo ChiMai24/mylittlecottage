@@ -53,6 +53,8 @@ export type MoodParams = {
   bloom: number
   /** Extra soft light inside the room only (colour × strength); brightens the daytime room. */
   indoorFill: Color
+  /** Scales the room's own soft light (baked or live sky light) indoors; 1 = as baked. */
+  indoorGain: number
 }
 
 const c = (hex: string) => new Color(hex)
@@ -71,10 +73,10 @@ export const MOODS: Record<MoodName, MoodParams> = {
     moon: 0,
     sunDir: dir(-0.55, 0.52, -0.85),
     sunColor: c('#fff7ec'),
-    sunIntensity: 2.7,
+    sunIntensity: 4.1,
     hemiSky: c('#d6ecff'),
     hemiGround: c('#5d8a3a'),
-    hemiIntensity: 1.0,
+    hemiIntensity: 1.35,
     envIntensity: 0.5,
     cloudColor: c('#ffffff'),
     cloudEmissive: c('#dfe8f5'),
@@ -85,7 +87,8 @@ export const MOODS: Record<MoodName, MoodParams> = {
     fairy: 0,
     screens: 0.35,
     bloom: 0.3,
-    indoorFill: c('#fff2e2').multiplyScalar(1.9),
+    indoorFill: c('#fff2e2').multiplyScalar(2.7),
+    indoorGain: 1.17,
   },
   // Low, warm golden-pink sun from behind the back wall, to the RIGHT of the window.
   dawn: {
@@ -114,6 +117,7 @@ export const MOODS: Record<MoodName, MoodParams> = {
     screens: 0.6,
     bloom: 0.45,
     indoorFill: c('#ffdcbc').multiplyScalar(1.15), // warm, so the room keeps its golden-hour glow
+    indoorGain: 1,
   },
   // Dark blue sky, stars and fireflies; the room lit by its own lamps.
   night: {
@@ -142,6 +146,7 @@ export const MOODS: Record<MoodName, MoodParams> = {
     screens: 1,
     bloom: 0.85,
     indoorFill: c('#d9d6f2').multiplyScalar(0.3), // dim, soft lavender: corners stay readable, lamps still lead
+    indoorGain: 1,
   },
 }
 

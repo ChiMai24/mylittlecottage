@@ -9,9 +9,11 @@
 //  - glow regions: lamp shades and the wall light glow at night, in their own colour.
 
 import { Color, Texture, Vector2, Vector4, type Material, type WebGLProgramParametersWithUniforms } from 'three'
+import { COTTAGE_GLOW_GLSL, cottageGlowUniforms } from './cottageGlow'
 
 /** Shared by all room materials; driven by RoomLightingDriver each frame. */
 export const roomUniforms = {
+  uIndoorGain: { value: 1 }, // the mood's indoorGain: scales the room's soft light indoors
   uBakeWeight: { value: 0 }, // 0 = live sky fill, 1 = lightmap replaces it
   uLmMix: { value: 0 }, // 0 = lightmap A, 1 = lightmap B
   uIndoorAmbient: { value: 0.34 }, // sky fill inside the room when there's no bake
@@ -72,8 +74,10 @@ vRoomWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
 `
 
 const FRAG_HEAD = /* glsl */ `
+${COTTAGE_GLOW_GLSL}
 varying vec3 vRoomWorld;
 uniform float uBakeWeight;
+uniform float uIndoorGain;
 uniform float uIndoorAmbient;
 uniform float uIndoorDirect;
 uniform vec3 uIndoorFill;
@@ -129,7 +133,9 @@ const FRAG_MAPS = /* glsl */ `
       iblIrradiance *= 1.0 - uBakeWeight;
     #endif
   #endif
+  irradiance *= mix(1.0, uIndoorGain, indoor);
   irradiance += uIndoorFill * indoor;
+  irradiance += cottageGlow(vRoomWorld) * (1.0 - indoor); // night glow on the cottage's outside
 }
 #endif
 `
@@ -168,7 +174,7 @@ export function patchRoomMaterial(material: Material, opts: RoomPatch = {}) {
   const g0 = opts.glows?.[0] ?? OFF
   const g1 = opts.glows?.[1] ?? OFF
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
-    Object.assign(shader.uniforms, roomUniforms)
+    Object.assign(shader.uniforms, roomUniforms, cottageGlowUniforms)
     if (opts.lightmap) Object.assign(shader.uniforms, opts.lightmap)
     if (opts.glows?.length) {
       shader.uniforms.uGlowCyl0 = { value: new Vector4(g0.cx, g0.cz, g0.r, 0) }

@@ -7,6 +7,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Color, Object3D, PointLight, RectAreaLight, SpotLight } from 'three'
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 import { mood, useMoodName } from '../mood/store'
+import { cottageGlowUniforms } from './cottageGlow'
 import { LAMP_POS, lampBrightness, READING_TARGET, SHADE_GLOW, useLampColours, type LampId } from './lamps'
 
 /** Light strengths at full night (candela / nits, three.js physical units). */
@@ -15,6 +16,9 @@ const POWER = { floorUp: 2.4, floorReading: 5, green: 1.8, tulip: 0.3, wallLight
 const SHADE = { floorUp: 1.6, floorReading: 1.8, green: 1.4, tulip: 0.6 }
 const TULIP = new Color('#ffcf8a')
 const WALL_LIGHT = '#fff0d8'
+/** Warm ambient glow around the outside of the cottage at night (see cottageGlow.ts). */
+const COTTAGE_GLOW = { colour: '#ffc78a', strength: 0.85, roof: 1 }
+
 /** The lantern beside the fake front door, outside the left wall (scene-manifest → lights.doorLantern). */
 const LANTERN = { pos: [-1.655, 1.82, 1.77] as const, colour: '#ffb45c' }
 
@@ -73,6 +77,8 @@ export function NightLights({ shadows, onLampClick }: { shadows: boolean; onLamp
     set(tulip.current, TULIP, POWER.tulip)
     set(wall.current, WALL_LIGHT, POWER.wallLight)
     set(lantern.current, LANTERN.colour, POWER.lantern)
+    cottageGlowUniforms.uCottageGlow.value.set(COTTAGE_GLOW.colour).multiplyScalar(COTTAGE_GLOW.strength * on)
+    cottageGlowUniforms.uCottageRoofGlow.value.set(COTTAGE_GLOW.colour).multiplyScalar(COTTAGE_GLOW.roof * on)
     // lamp shades glow in their light's colour
     // shades follow the slider more gently, so they still read as lit when dimmed
     const shade = on * Math.sqrt(k)

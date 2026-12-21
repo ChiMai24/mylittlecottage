@@ -47,7 +47,10 @@ const EMISSIVE = {
   wallLight: ['WallLight_Mesh'],
   fairy: ['FairyLights_Mesh'],
   lantern: ['Wall_Left_LanternGlass'],
+  windows: ['Wall_Left_FakeGlass', 'Wall_Front_FakeGlass'],
 }
+/** The cottage's fake windows glow warm at night, as if lit from inside. */
+const WINDOW_GLOW = '#ffc477'
 /** At night the room's soft fill takes on the three lamps' colour, this bright. */
 const NIGHT_LAMP_FILL = 0.45
 const LAMP_IDS: LampId[] = ['floorUp', 'floorReading', 'green']
@@ -65,6 +68,7 @@ export function Room({ shadows }: { shadows: boolean }) {
     wallLight: [] as MeshStandardMaterial[],
     fairy: [] as MeshStandardMaterial[],
     lantern: [] as MeshStandardMaterial[],
+    windows: [] as MeshStandardMaterial[],
   }))
 
   // baked lightmaps, if a bake exists
@@ -86,7 +90,7 @@ export function Room({ shadows }: { shadows: boolean }) {
   // another doesn't) is cloned, one variant per patch, so each mesh gets the right one.
   useLayoutEffect(() => {
     const variants = new Map<string, Material>()
-    emissive.screens.length = emissive.wallLight.length = emissive.fairy.length = emissive.lantern.length = 0
+    emissive.screens.length = emissive.wallLight.length = emissive.fairy.length = emissive.lantern.length = emissive.windows.length = 0
     gltfs.forEach((gltf, fileIndex) => {
       gltf.scene.traverse((o) => {
         if (!(o as Mesh).isMesh) return
@@ -151,6 +155,7 @@ export function Room({ shadows }: { shadows: boolean }) {
     }
 
     roomUniforms.uIndoorDirect.value = shadows ? 1 : p.lamps
+    roomUniforms.uIndoorGain.value = p.indoorGain
     // night fill: the mood's dim fill gives way to the lamps' (averaged, linear) colour as they come on
     tint.sum.setRGB(0, 0, 0)
     for (const id of LAMP_IDS) tint.sum.add(tint.one.set(lampColour(id)))
@@ -163,6 +168,10 @@ export function Room({ shadows }: { shadows: boolean }) {
     for (const m of emissive.lantern) {
       m.emissive.set(LANTERN_GLOW)
       m.emissiveIntensity = p.lamps * 2.2
+    }
+    for (const m of emissive.windows) {
+      m.emissive.set(WINDOW_GLOW)
+      m.emissiveIntensity = p.lamps * 0.9
     }
   })
 

@@ -3,6 +3,7 @@
 
 import { useMemo } from 'react'
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, MeshLambertMaterial } from 'three'
+import { patchCottageGlow } from '../scene/cottageGlow'
 import { BASE, STEPS } from './field'
 import { mulberry32 } from './noise'
 
@@ -51,7 +52,7 @@ export function Plinth() {
       { geo: stoneBlock(STEPS.x * 2 + 0.12, 0.4, d, [4, 1, 2], 3, 0.04, 0.25), pos: [0, -0.32 - 0.2, z0 + d * 1.5] as const },
     ]
   }, [])
-  const material = useMemo(() => new MeshLambertMaterial({ vertexColors: true, flatShading: true }), [])
+  const material = useMemo(() => patchCottageGlow(new MeshLambertMaterial({ vertexColors: true, flatShading: true })), [])
   return (
     <group name="Meadow_Plinth">
       {parts.map((p, i) => (

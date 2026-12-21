@@ -2,6 +2,7 @@
 // slow-moving cloud shadows drifting across everything on the ground.
 
 import type { Material, WebGLProgramParametersWithUniforms } from 'three'
+import { COTTAGE_GLOW_GLSL, cottageGlowUniforms } from '../scene/cottageGlow'
 
 /** One shared clock for every meadow material, ticked by <MeadowClock />. */
 export const meadowUniforms = {
@@ -59,6 +60,12 @@ const FRAG_SHADE = /* glsl */ `
 }
 `
 
+/** The cottage's warm night glow, added to the meadow's ambient light. */
+const FRAG_GLOW = /* glsl */ `
+#include <lights_fragment_maps>
+irradiance += cottageGlow(vMeadowWorld);
+`
+
 /**
  * Patch a built-in material (Lambert/Standard) so it gets cloud shadows and,
  * with `swayHeight`, wind sway that grows with the vertex's local height.
@@ -68,13 +75,15 @@ export function patchMeadowMaterial<M extends Material>(material: M, swayHeight?
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     shader.uniforms.uTime = meadowUniforms.uTime
     shader.uniforms.uCloudShadow = meadowUniforms.uCloudShadow
+    Object.assign(shader.uniforms, cottageGlowUniforms)
     if (swayHeight) shader.uniforms.uSwayHeight = { value: swayHeight }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_HEAD}`)
       .replace('#include <project_vertex>', PROJECT)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\n${NOISE}\n${COTTAGE_GLOW_GLSL}`)
       .replace('#include <color_fragment>', FRAG_SHADE)
+      .replace('#include <lights_fragment_maps>', FRAG_GLOW)
   }
   material.customProgramCacheKey = () => `meadow-${swayHeight ?? 0}`
   return material
