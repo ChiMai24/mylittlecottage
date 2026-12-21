@@ -2,7 +2,7 @@
 // component reads each frame. Changing mood cross-fades over FADE_SECONDS.
 
 import { useSyncExternalStore } from 'react'
-import { cloneParams, lerpParams, MOODS, type MoodName, type MoodParams } from './moods'
+import { cloneParams, lerpParams, moodFromUrl, MOODS, type MoodName, type MoodParams } from './moods'
 
 export const FADE_SECONDS = 2
 
@@ -66,6 +66,28 @@ export function stepMood(dt: number) {
 
 /** Eased fade progress, 0..1. */
 export const moodEase = () => mood.t * mood.t * (3 - 2 * mood.t)
+
+/** A mood the visitor picked by hand (or ?mood= in the URL), or null to follow their local time. */
+let pinned: MoodName | null = moodFromUrl()
+export const pinnedMood = () => pinned
+
+/** Pick a mood by hand (fades to it), or pass null to go back to following the clock. */
+export function pinMood(name: MoodName | null) {
+  pinned = name
+  if (name) setMood(name)
+  else listeners.forEach((l) => l()) // MoodDriver catches up with the clock
+}
+
+/** React hook: the hand-picked mood, or null when following the clock. */
+export function usePinnedMood(): MoodName | null {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb)
+      return () => listeners.delete(cb)
+    },
+    () => pinned,
+  )
+}
 
 /** React hook for UI that depends on the mood name (not per-frame values). */
 export function useMoodName(): MoodName {

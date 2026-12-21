@@ -18,6 +18,8 @@ export const roomUniforms = {
   // live direct light inside the room: 1 normally; without shadows (low graphics)
   // nothing stops the sun shining through the back wall, so by day it's turned off indoors
   uIndoorDirect: { value: 1 },
+  // extra soft light inside the room only (by day), on baked and live-lit surfaces alike
+  uIndoorFill: { value: new Color(0, 0, 0) },
 }
 
 /** Interior volume (metres): x, z ranges and wall height. From scene-manifest.json. */
@@ -74,6 +76,7 @@ varying vec3 vRoomWorld;
 uniform float uBakeWeight;
 uniform float uIndoorAmbient;
 uniform float uIndoorDirect;
+uniform vec3 uIndoorFill;
 #ifdef ROOM_LIGHTMAP
   uniform sampler2D uLmA;
   uniform sampler2D uLmB;
@@ -126,6 +129,7 @@ const FRAG_MAPS = /* glsl */ `
       iblIrradiance *= 1.0 - uBakeWeight;
     #endif
   #endif
+  irradiance += uIndoorFill * indoor;
 }
 #endif
 `

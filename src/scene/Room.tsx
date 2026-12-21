@@ -135,6 +135,7 @@ export function Room({ shadows }: { shadows: boolean }) {
     }
 
     roomUniforms.uIndoorDirect.value = shadows ? 1 : p.lamps
+    roomUniforms.uIndoorFill.value.copy(p.indoorFill)
 
     for (const m of emissive.screens) m.emissiveIntensity = 0.5 + p.screens * 1.6
     for (const m of emissive.wallLight) m.emissiveIntensity = 1 + p.lamps * 3

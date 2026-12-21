@@ -51,6 +51,8 @@ export type MoodParams = {
   fairy: number
   screens: number
   bloom: number
+  /** Extra soft light inside the room only (colour × strength); brightens the daytime room. */
+  indoorFill: Color
 }
 
 const c = (hex: string) => new Color(hex)
@@ -83,6 +85,7 @@ export const MOODS: Record<MoodName, MoodParams> = {
     fairy: 0,
     screens: 0.35,
     bloom: 0.3,
+    indoorFill: c('#fff2e2').multiplyScalar(1.3),
   },
   // Low, warm golden-pink sun from behind the back wall, to the RIGHT of the window.
   dawn: {
@@ -110,6 +113,7 @@ export const MOODS: Record<MoodName, MoodParams> = {
     fairy: 0.4,
     screens: 0.6,
     bloom: 0.45,
+    indoorFill: c('#ffdcbc').multiplyScalar(0.7), // warm, so the room keeps its golden-hour glow
   },
   // Dark blue sky, stars and fireflies; the room lit by its own lamps.
   night: {
@@ -137,6 +141,7 @@ export const MOODS: Record<MoodName, MoodParams> = {
     fairy: 1,
     screens: 1,
     bloom: 0.85,
+    indoorFill: c('#000000'),
   },
 }
 

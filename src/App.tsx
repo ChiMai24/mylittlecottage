@@ -7,6 +7,7 @@ import { Experience } from './scene/Experience'
 import type { LampClick } from './scene/NightLights'
 import { useMoodName } from './mood/store'
 import { ColourWheel } from './ui/ColourWheel'
+import { TimeOfDay } from './ui/TimeOfDay'
 
 export function App() {
   const [level, setLevel] = useState<QualityLevel>(initialQuality)
@@ -32,6 +33,7 @@ export function App() {
       </Canvas>
       {wheel && moodName === 'night' && <ColourWheel key={wheel.id} lamp={wheel.id} x={wheel.x} y={wheel.y} onClose={() => setWheel(null)} />}
       <div className="hud">
+        <TimeOfDay />
         <button className="hud-button" onClick={toggle} title="Lower settings for slower devices">
           Graphics: {level === 'high' ? 'High' : 'Low'}
         </button>

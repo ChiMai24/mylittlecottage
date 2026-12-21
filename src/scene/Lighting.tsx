@@ -9,6 +9,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { CubeCamera, DirectionalLight, HalfFloatType, HemisphereLight, Scene, WebGLCubeRenderTarget } from 'three'
 import { SkyDome } from '../meadow/Sky'
 import { mood } from '../mood/store'
+import { SHADOW_ONLY_LAYER } from './SlidingWalls'
 
 const SUN_DISTANCE = 30
 
@@ -25,6 +26,12 @@ export function Lighting({ shadows }: { shadows: boolean }) {
     gl.shadowMap.autoUpdate = false
     gl.shadowMap.needsUpdate = true
   }, [gl, shadows])
+
+  // the sun also sees the side walls' shadow-only stand-ins, so a lowered wall
+  // still shades the room (see SlidingWalls)
+  useLayoutEffect(() => {
+    sun.current?.shadow.camera.layers.enable(SHADOW_ONLY_LAYER)
+  }, [])
 
   useFrame(() => {
     const p = mood.current

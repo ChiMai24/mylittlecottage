@@ -238,7 +238,7 @@ With every item now in, the room files total about 40.6 MB (furniture 23.5 MB, f
 **Decided**
 
 - “Dawn” means sunset: a golden evening light.
-- The mood follows the visitor’s local time: Morning about 6 am–4 pm, Dawn 4–7 pm, Night after 7 pm (times confirmed). There is no manual day/night switch.
+- The mood follows the visitor’s local time: Morning about 6 am–4 pm, Dawn 4–7 pm, Night after 7 pm (times confirmed). A switch (Auto · Day · Dawn · Night) also lets visitors pick a mood; Auto follows the clock.
 - Colour-changing lights: the floor lamp’s two heads and the green lamp on the bedside cart.
 - Fairy-light glow (dim warm yellow-white) on both rose garlands, the ivy garland, the flower fairy lights, and along the frame of the bookshelf.
 - The lion on the bed opens the killer sudoku; the camera on the bookshelf opens photo mode.
