@@ -18,7 +18,7 @@ export type ActionId =
   | 'quoteOfTheDay'
   | 'travelMap'
   | 'plushSquish'
-  | 'avatarWalkTo'
+  | 'chat'
   | 'closet'
   | 'drawerSurprise'
 
@@ -53,6 +53,10 @@ export type Interaction = {
   distance?: number
   /** Where the content for the real action will come from (shown in the placeholder). */
   content?: string
+  /** No hover glow (the avatar: her click target is an invisible capsule). */
+  glow?: boolean
+  /** Loads after the room (the avatar), so picking starts without it. */
+  optional?: boolean
 }
 
 /** Split CamelCase into words: "CableCar" → "Cable Car". */
@@ -111,14 +115,15 @@ export const INTERACTIONS: Interaction[] = [
     itemTitle: (item) => words(item),
   },
   { id: 'xoPillow', title: 'XO pillow', nodes: ['XOPillow'], action: 'plushSquish', phase: 5 },
-  // Phase 4 and later: listed so they're one switch away, not clickable yet
-  { id: 'floor', title: 'Floor', nodes: ['Floor_Marble'], action: 'avatarWalkTo', phase: 4 },
+  // the avatar: clicking her opens the chat (clicking the floor or meadow sends her walking, in Interactions.tsx)
+  { id: 'avatar', title: 'Chat with Chi', nodes: ['AvatarHit'], action: 'chat', phase: 4, glow: false, optional: true },
+  // later: listed so they're one switch away, not clickable yet
   { id: 'clothingRack', title: 'Clothing rack', nodes: ['ClothingRack'], action: 'closet', phase: 'later' },
   { id: 'desk', title: 'Desk', nodes: ['Desk'], action: 'drawerSurprise', phase: 'later' },
 ]
 
 /** Phases whose clicks are live now (the rest wait for their phase). */
-const LIVE_PHASES = new Set<Interaction['phase']>([2, 5])
+const LIVE_PHASES = new Set<Interaction['phase']>([2, 4, 5])
 export const isClickable = (i: Interaction) => LIVE_PHASES.has(i.phase)
 
 /** What the info panel says until each action is built (Phase 5). */
@@ -135,7 +140,7 @@ export const ACTION_PLACEHOLDER: Record<ActionId, string> = {
   quoteOfTheDay: 'The brain does a little lift and a new encouraging line appears.',
   travelMap: 'A hand-drawn map with a pin for each magnet, linked to the matching postcards.',
   plushSquish: 'A squish, a bounce and a squeak.',
-  avatarWalkTo: 'Chi walks here.',
+  chat: 'Chat with an AI version of Chi.',
   closet: 'The closet opens.',
   drawerSurprise: 'A drawer slides open to reveal a keepsake.',
 }

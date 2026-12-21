@@ -11,6 +11,9 @@ import { FairyLights } from './FairyLights'
 import { KeyboardMove } from './KeyboardMove'
 import { Lighting } from './Lighting'
 import { Interactions } from './Interactions'
+import { Avatar } from '../avatar/Avatar'
+import { TourDriver } from '../avatar/TourDriver'
+import { CameraGlide } from '../interaction/cameraGlide'
 import { NightLights } from './NightLights'
 import { PostFX } from './PostFX'
 import { Room } from './Room'
@@ -121,6 +124,12 @@ export function Experience({ quality, onLampClick }: { quality: QualitySettings;
         <SceneReady />
         <Interactions onLampClick={onLampClick} />
       </Suspense>
+      {/* the avatar streams in after the room */}
+      <Suspense fallback={null}>
+        <Avatar />
+      </Suspense>
+      <TourDriver />
+      <CameraGlide />
       <OrbitControls
         makeDefault
         target={[0, 1.6, 0]}

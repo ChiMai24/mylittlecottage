@@ -1,0 +1,303 @@
+// Chi's avatar: loads public/models/avatar.glb (built by scripts/build-avatar.mjs),
+// stands her on the ground, walks or runs her along paths from navigation.ts,
+// and blends her clips: idle, walk, run, a gesture on arriving, talk for chat.
+//
+// She casts no real-time shadow (the sun's shadow map is static); a soft
+// round shadow under her feet stands in. An invisible capsule (`AvatarHit`)
+// is her click target for chat. Her speech bubble floats above her head.
+
+import { Html, useGLTF } from '@react-three/drei'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import {
+  AnimationMixer,
+  CanvasTexture,
+  CapsuleGeometry,
+  LoopOnce,
+  LoopRepeat,
+  Mesh,
+  MeshBasicMaterial,
+  type AnimationAction,
+  type Group,
+  type Material,
+} from 'three'
+import { ARRIVAL_BUBBLES, tourLines } from '../content/lines'
+import { useInteraction } from '../interaction/store'
+import { patchRoomMaterial } from '../scene/roomMaterials'
+import { useSceneReady } from '../ui/sceneReady'
+import { avatarGroundY, insideRoom } from './ground'
+import { buildNavigation, navigationReady, route, type Waypoint } from './navigation'
+import { avatarPose, avatarState, clearBubble, markArrived, say, useAvatar, type Clip } from './store'
+
+export const AVATAR_URL = '/models/avatar.glb'
+const HEIGHT = 1.5 // Chi asked for 1.50 m (the plan said 1.67 m)
+const SOURCE_HEIGHT = 1.9 // her height in the exported file
+const WALK_SPEED = 1.0 // m/s, matched to the walk clip's stride
+const RUN_SPEED = 2.7
+/** Run when more than this much of the way is still outdoors; indoors she always walks. */
+const RUN_FROM = 5
+const TURN_RATE = 9
+const FADE = 0.25
+const PORTAL_SECONDS = 0.7
+
+type Mode = 'stand' | 'move' | 'portal' | 'gesture'
+
+/** Soft round shadow, drawn once. */
+function blobTexture() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const g = c.getContext('2d')!
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  grad.addColorStop(0, 'rgba(0,0,0,0.55)')
+  grad.addColorStop(0.6, 'rgba(0,0,0,0.25)')
+  grad.addColorStop(1, 'rgba(0,0,0,0)')
+  g.fillStyle = grad
+  g.fillRect(0, 0, 64, 64)
+  return new CanvasTexture(c)
+}
+
+const angleTo = (from: number, to: number) => {
+  let d = to - from
+  while (d > Math.PI) d -= Math.PI * 2
+  while (d < -Math.PI) d += Math.PI * 2
+  return d
+}
+
+export function Avatar() {
+  const gltf = useGLTF(AVATAR_URL, false, true)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  const root = useRef<Group>(null)
+  const model = useRef<Group>(null)
+  const sceneReady = useSceneReady()
+  const { bubble, thinking } = useAvatar()
+  const { hovered: hoveredThing } = useInteraction()
+
+  // one-time setup: room lighting patch on her materials, no shadow casting
+  useMemo(() => {
+    const seen = new Set<Material>()
+    gltf.scene.traverse((o) => {
+      const m = o as Mesh
+      if (!m.isMesh) return
+      m.castShadow = false
+      m.receiveShadow = true
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+        if (seen.has(mat)) continue
+        seen.add(mat)
+        patchRoomMaterial(mat)
+      }
+    })
+  }, [gltf])
+
+  const mixer = useMemo(() => new AnimationMixer(gltf.scene), [gltf])
+  const actions = useMemo(() => {
+    const map = new Map<Clip, AnimationAction>()
+    for (const clip of gltf.animations) map.set(clip.name as Clip, mixer.clipAction(clip))
+    return map
+  }, [gltf, mixer])
+
+  const hit = useMemo(() => {
+    const m = new Mesh(new CapsuleGeometry(0.3, HEIGHT - 0.6, 4, 8), new MeshBasicMaterial({ visible: false }))
+    m.name = 'AvatarHit'
+    m.position.y = HEIGHT / 2
+    return m
+  }, [])
+  const blob = useMemo(() => new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: 0.8 }), [])
+
+  const nav = useRef({
+    path: [] as Waypoint[],
+    idx: 0,
+    targetId: -1,
+    quiet: false,
+    mode: 'stand' as Mode,
+    clip: null as Clip | null,
+    portalT: 0,
+    portalDone: false,
+    gestureUntil: 0,
+    greeted: false,
+  })
+
+  /** Cross-fade to a clip (loops unless it's a one-shot). */
+  const play = (clip: Clip, once = false) => {
+    const n = nav.current
+    if (n.clip === clip && !once) return
+    const next = actions.get(clip)
+    if (!next) return
+    const prev = n.clip ? actions.get(n.clip) : null
+    next.reset()
+    next.setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity)
+    next.clampWhenFinished = once
+    next.enabled = true
+    next.setEffectiveWeight(1)
+    next.play()
+    if (prev && prev !== next) prev.crossFadeTo(next, FADE, false)
+    n.clip = clip
+  }
+
+  useEffect(() => {
+    play('idle')
+    return () => {
+      mixer.stopAllAction()
+    }
+  }, [mixer]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // greet visitors once the loading screen has gone
+  useEffect(() => {
+    if (!sceneReady || nav.current.greeted) return
+    nav.current.greeted = true
+    const t = setTimeout(() => {
+      if (nav.current.mode !== 'stand') return // already off somewhere (the tour, a click)
+      play('gesture', true)
+      nav.current.mode = 'gesture'
+      nav.current.gestureUntil = performance.now() + 3200
+      say(tourLines('greeting')[0], 4)
+    }, 1400)
+    return () => clearTimeout(t)
+  }, [sceneReady]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.05)
+    const g = root.current
+    if (!g) return
+    const n = nav.current
+    const s = avatarState()
+    const pos = avatarPose.position
+
+    if (!navigationReady()) {
+      const furniture = scene.getObjectByName('Furniture')
+      if (furniture) buildNavigation(furniture)
+    }
+
+    // a new destination
+    if (s.target && s.target.id !== n.targetId) {
+      n.targetId = s.target.id
+      n.quiet = s.target.quiet
+      const path = route({ x: pos.x, z: pos.z }, s.target)
+      if (path && path.length) {
+        n.path = path
+        n.idx = 0
+        n.mode = 'move'
+      } else markArrived(s.target.id)
+    } else if (!s.target && n.mode === 'move') {
+      n.mode = 'stand' // stopped by the chat or the tour
+    }
+
+    let speed = 0
+    if (n.mode === 'move') {
+      const wp = n.path[n.idx]
+      if (wp.portal) {
+        n.mode = 'portal'
+        n.portalT = 0
+        n.portalDone = false
+      } else {
+        const dx = wp.x - pos.x
+        const dz = wp.z - pos.z
+        const d = Math.hypot(dx, dz)
+        // how much of the way is still outdoors decides walk or run
+        let outdoors = 0
+        let px = pos.x
+        let pz = pos.z
+        for (let k = n.idx; k < n.path.length && !n.path[k].portal; k++) {
+          if (!insideRoom(px, pz)) outdoors += Math.hypot(n.path[k].x - px, n.path[k].z - pz)
+          px = n.path[k].x
+          pz = n.path[k].z
+        }
+        const run = outdoors > RUN_FROM
+        speed = run ? RUN_SPEED : WALK_SPEED
+        play(run ? 'run' : 'walk')
+        const step = Math.min(d, speed * dt)
+        if (d > 1e-4) {
+          pos.x += (dx / d) * step
+          pos.z += (dz / d) * step
+          avatarPose.heading += angleTo(avatarPose.heading, Math.atan2(dx, dz)) * Math.min(1, TURN_RATE * dt)
+        }
+        if (d - step < 0.02) {
+          n.idx++
+          if (n.idx >= n.path.length) arrive()
+        }
+      }
+    }
+
+    if (n.mode === 'portal') {
+      // through the magic door: shrink away, reappear on the other side
+      const wp = n.path[n.idx]
+      n.portalT += dt / PORTAL_SECONDS
+      play('walk')
+      if (n.portalT >= 0.5 && !n.portalDone) {
+        n.portalDone = true
+        pos.x = wp.x
+        pos.z = wp.z
+        pos.y = avatarGroundY(wp.x, wp.z)
+        const next = n.path[n.idx + 1]
+        if (next) avatarPose.heading = Math.atan2(next.x - wp.x, next.z - wp.z)
+      }
+      if (n.portalT >= 1) {
+        n.idx++
+        n.mode = 'move'
+        if (n.idx >= n.path.length) arrive()
+      }
+    }
+
+    if (n.mode === 'gesture' && performance.now() > n.gestureUntil) n.mode = 'stand'
+
+    if (n.mode === 'stand') {
+      play(s.hold ?? 'idle')
+      // turn to whoever she's talking to: a point she was told to face, else the camera
+      const fx = s.faceTo ? s.faceTo.x : camera.position.x
+      const fz = s.faceTo ? s.faceTo.z : camera.position.z
+      const want = Math.atan2(fx - pos.x, fz - pos.z)
+      avatarPose.heading += angleTo(avatarPose.heading, want) * Math.min(1, 3 * dt)
+    }
+
+    // feet on the ground (eased, so steps up and down look like steps)
+    const ground = avatarGroundY(pos.x, pos.z)
+    pos.y += (ground - pos.y) * Math.min(1, dt * 12)
+    if (Math.abs(ground - pos.y) > 0.6) pos.y = ground
+
+    g.position.copy(pos)
+    g.rotation.y = avatarPose.heading
+    const shrink = n.mode === 'portal' ? Math.abs(1 - n.portalT * 2) : 1
+    const k = (HEIGHT / SOURCE_HEIGHT) * (0.05 + 0.95 * shrink)
+    model.current?.scale.setScalar(k)
+    avatarPose.moving = n.mode === 'move' || n.mode === 'portal'
+    avatarPose.ready = true
+
+    mixer.update(dt)
+
+    if (s.bubble && performance.now() > s.bubble.until) clearBubble()
+  })
+
+  /** Reached the end of the path: a gesture and a bubble, unless the tour is driving. */
+  function arrive() {
+    const n = nav.current
+    n.mode = 'stand'
+    markArrived(n.targetId)
+    if (n.quiet || !ARRIVAL_BUBBLES.length) return
+    play('gesture', true)
+    n.mode = 'gesture'
+    n.gestureUntil = performance.now() + 3000
+    say(ARRIVAL_BUBBLES[Math.floor(Math.random() * ARRIVAL_BUBBLES.length)], 3)
+  }
+
+  const hovered = hoveredThing?.interaction.id === 'avatar'
+  const text = thinking ? '…' : bubble?.text ?? (hovered ? 'Chat with me?' : null)
+
+  return (
+    <group ref={root} name="Avatar">
+      <group ref={model}>
+        <primitive object={gltf.scene} />
+      </group>
+      <primitive object={hit} />
+      <mesh rotation-x={-Math.PI / 2} position-y={0.012} material={blob} renderOrder={1} raycast={() => {}}>
+        <planeGeometry args={[0.8, 0.8]} />
+      </mesh>
+      {text && (
+        <Html position={[0, HEIGHT + 0.22, 0]} center zIndexRange={[15, 0]} style={{ pointerEvents: 'none' }}>
+          <div className={`speech-bubble${thinking ? ' is-thinking' : ''}`}>{text}</div>
+        </Html>
+      )}
+    </group>
+  )
+}
+
+useGLTF.preload(AVATAR_URL, false, true)

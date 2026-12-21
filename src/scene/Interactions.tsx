@@ -5,6 +5,9 @@
 //   No glow on the object whose panel is open, so it can be seen clearly.
 // - Click or tap: the object grows to 108% and springs back over 0.3 s, the
 //   camera glides to face it, and its panel opens.
+// - Clicking the avatar glides to face her and opens the chat; clicking the
+//   floor or the meadow anywhere else sends her walking there (a little ring
+//   marks the spot). Both wait while the tour is running.
 //
 // Picking uses its own raycaster against just the clickable meshes plus the
 // big walls and roof (so nothing is picked through a wall), which is far
@@ -19,26 +22,33 @@ import {
   Box3,
   Mesh,
   Object3D,
+  Ray,
   Raycaster,
+  RingGeometry,
+  MeshBasicMaterial,
   Vector2,
   Vector3,
   type MeshStandardMaterial,
   type PerspectiveCamera,
 } from 'three'
+import { avatarGroundY } from '../avatar/ground'
+import { clampTarget } from '../avatar/navigation'
+import { avatarPose, stopWalking, walkTo } from '../avatar/store'
+import { tourActive } from '../avatar/tour'
+import { openChat } from '../chat/store'
 import { INTERACTIONS, isClickable, type Interaction } from '../config/interactions'
-import { interactionState, openPanel, setHovered, type Picked } from '../interaction/store'
+import { cameraBusy, frameView, glideCamera } from '../interaction/cameraGlide'
+import { closePanel, interactionState, openPanel, setHovered, type Picked } from '../interaction/store'
 import { mood } from '../mood/store'
 
 /** Meshes that block picking: walls, the cottage's outside and the roof. */
 const OCCLUDERS = /^(Wall_(Back|Left|Right|Front)_(Body|Stone)|Roof_(Tiles|Soffit)|Floor_Marble)$/
 const PULSE_SECONDS = 0.3
 const PULSE_SCALE = 0.08
-const GLIDE_SECONDS = 1.1
 /** A tap or click moves the pointer less than this (px); more is a drag to orbit. */
 const CLICK_SLOP = 6
 
 type Controls = { target: Vector3; enabled: boolean; update: () => void }
-type Glide = { fromPos: Vector3; fromTarget: Vector3; toPos: Vector3; toTarget: Vector3; t: number }
 type Pulse = { meshes: Mesh[]; centre: Vector3; t: number; base: Map<Mesh, { pos: Vector3; scale: Vector3 }> }
 
 /** Soft pink-white glow: a faint wash plus a rim that brightens where the surface turns away. */
@@ -75,7 +85,28 @@ function glowMaterial() {
   })
 }
 
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+/** Where a ray first meets the ground (room floor, step, ledge, base or meadow), within 70 m. */
+function groundHit(ray: Ray) {
+  const p = new Vector3()
+  let prev = 0
+  for (let t = 0.1; t < 70; t += t < 12 ? 0.04 : 0.15) {
+    ray.at(t, p)
+    if (p.y <= avatarGroundY(p.x, p.z)) {
+      // refine between the last step above ground and this one
+      let lo = prev
+      let hi = t
+      for (let k = 0; k < 12; k++) {
+        const mid = (lo + hi) / 2
+        ray.at(mid, p)
+        if (p.y <= avatarGroundY(p.x, p.z)) hi = mid
+        else lo = mid
+      }
+      return ray.at(hi, p)
+    }
+    prev = t
+  }
+  return null
+}
 
 /** Is the mesh drawn right now (it and every ancestor visible)? */
 function shown(o: Object3D | null) {
@@ -114,9 +145,8 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
   const gl = useThree((s) => s.gl)
   const controls = useThree((s) => s.controls) as unknown as Controls | null
 
-  const lookup = useRef<{ owner: Map<Mesh, Interaction>; pickables: Mesh[]; occluders: Set<Mesh> } | null>(null)
+  const lookup = useRef<{ owner: Map<Mesh, Interaction>; pickables: Mesh[]; occluders: Set<Mesh>; partial: boolean } | null>(null)
   const pointer = useRef({ x: 0, y: 0, dirty: false, inside: false, downX: 0, downY: 0, downId: -1 })
-  const glide = useRef<Glide | null>(null)
   const pulse = useRef<Pulse | null>(null)
   const pendingOpen = useRef<{ at: number; open: () => void } | null>(null)
   const tools = useMemo(() => ({ ray: new Raycaster(), ndc: new Vector2(), box: new Box3(), v: new Vector3() }), [])
@@ -124,10 +154,15 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
   /** Find every clickable mesh once the room has loaded. */
   const build = () => {
     const owner = new Map<Mesh, Interaction>()
+    let partial = false
     for (const it of INTERACTIONS) {
       if (!isClickable(it)) continue
       for (const name of it.nodes) {
         const node = scene.getObjectByName(name)
+        if (!node && it.optional) {
+          partial = true // the avatar streams in after the room: pick up her target on a later frame
+          continue
+        }
         if (!node) return null // not loaded yet
         node.traverse((o) => {
           if ((o as Mesh).isMesh) owner.set(o as Mesh, it)
@@ -138,16 +173,42 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
     scene.traverse((o) => {
       if ((o as Mesh).isMesh && OCCLUDERS.test(o.name)) occluders.add(o as Mesh)
     })
-    return { owner, occluders, pickables: [...owner.keys(), ...occluders] }
+    return { owner, occluders, pickables: [...owner.keys(), ...occluders], partial }
+  }
+
+  /** Point the raycaster through a pixel. */
+  const aim = (clientX: number, clientY: number) => {
+    const rect = gl.domElement.getBoundingClientRect()
+    tools.ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
+    tools.ray.setFromCamera(tools.ndc, camera)
+  }
+
+  /** A click on no object: send the avatar to that spot on the floor or meadow. */
+  const groundClick = (clientX: number, clientY: number) => {
+    const l = lookup.current
+    if (!l || (controls && !controls.enabled) || tourActive() || !avatarPose.ready) return
+    aim(clientX, clientY)
+    // the first visible wall, roof or floor in the way decides
+    const blocker = tools.ray.intersectObjects([...l.occluders], false).find((h) => shown(h.object))
+    let spot: Vector3 | null = null
+    if (blocker && blocker.object.name === 'Floor_Marble') spot = blocker.point.clone()
+    else if (!blocker) spot = groundHit(tools.ray.ray)
+    else {
+      const ground = groundHit(tools.ray.ray)
+      if (ground && ground.distanceTo(tools.ray.ray.origin) < blocker.distance) spot = ground
+    }
+    if (!spot) return
+    const { x, z } = clampTarget(spot.x, spot.z)
+    walkTo(x, z)
+    ring.position.set(x, avatarGroundY(x, z) + 0.015, z)
+    ringLife.current = 1
   }
 
   /** What's under the pointer: the nearest clickable mesh not hidden behind a wall. */
   const pick = (clientX: number, clientY: number): Picked | null => {
     const l = lookup.current
-    if (!l || (controls && !controls.enabled)) return null
-    const rect = gl.domElement.getBoundingClientRect()
-    tools.ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
-    tools.ray.setFromCamera(tools.ndc, camera)
+    if (!l || (controls && !controls.enabled) || tourActive()) return null
+    aim(clientX, clientY)
     const hits = tools.ray.intersectObjects(l.pickables, false)
     for (const h of hits) {
       const mesh = h.object as Mesh
@@ -190,6 +251,7 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
       if (Math.hypot(e.clientX - p.downX, e.clientY - p.downY) > CLICK_SLOP) return // a drag to orbit
       const picked = pick(e.clientX, e.clientY)
       if (picked) activate(picked)
+      else groundClick(e.clientX, e.clientY)
     }
     el.addEventListener('pointermove', move)
     el.addEventListener('pointerleave', leave)
@@ -206,6 +268,21 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
   /** Click: bounce, glide the camera to face it, then open its panel. */
   const activate = (picked: Picked) => {
     const it = picked.interaction
+    if (it.action === 'chat') {
+      // stop her, glide round to face her (she sits left of the chat panel), open the chat
+      stopWalking()
+      closePanel()
+      const her = avatarPose.position.clone().setY(avatarPose.position.y + 1.05)
+      const dir = new Vector3(Math.sin(avatarPose.heading), 0, Math.cos(avatarPose.heading))
+      // face her from the camera's side when she's turned away
+      const toCam = new Vector3().subVectors(camera.position, her).setY(0).normalize()
+      if (dir.dot(toCam) < 0.2) dir.copy(toCam)
+      dir.setY(0.12)
+      const { toPos, toTarget } = frameView(her, dir, 2.1, camera)
+      glideCamera(toPos, toTarget)
+      openChat()
+      return
+    }
     startPulse(picked.meshes)
     if (it.action === 'colourWheel') {
       onLampClick()
@@ -242,7 +319,6 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
 
   /** Glide so the object fills about half the view, from the open side, a little to the left of a side panel. */
   const startGlide = (meshes: Mesh[], it: Interaction) => {
-    if (!controls) return
     tools.box.makeEmpty()
     for (const m of meshes) tools.box.expandByObject(m)
     const centre = tools.box.getCenter(new Vector3())
@@ -267,22 +343,21 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
 
     const halfFov = ((camera.fov * Math.PI) / 180) / 2
     const dist = it.distance ?? Math.max(0.6, radius / (Math.tan(halfFov) * 0.42))
-    const toTarget = centre.clone()
-    const toPos = centre.clone().addScaledVector(dir, dist)
-
-    // leave room for the panel: object a little left of centre (side panel) or above it (phone bottom sheet)
-    const phone = window.innerWidth < 700
-    const right = new Vector3().subVectors(toTarget, toPos).cross(camera.up).normalize()
-    const offset = phone
-      ? new Vector3(0, -Math.tan(halfFov) * dist * 0.4, 0)
-      : right.multiplyScalar(Math.tan(halfFov) * camera.aspect * dist * 0.3)
-    toTarget.add(offset)
-    toPos.add(offset)
-    toPos.y = Math.max(toPos.y, 0.25)
-
-    glide.current = { fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos, toTarget, t: 0 }
-    controls.enabled = false
+    const { toPos, toTarget } = frameView(centre, dir, dist, camera)
+    glideCamera(toPos, toTarget)
   }
+
+  // the walk-to marker: a soft pink ring on the ground that widens and fades
+  const ringMaterial = useMemo(() => new MeshBasicMaterial({ color: '#ff9ccc', transparent: true, opacity: 0, depthWrite: false }), [])
+  const ring = useMemo(() => {
+    const m = new Mesh(new RingGeometry(0.16, 0.22, 32), ringMaterial)
+    m.rotation.x = -Math.PI / 2
+    m.visible = false
+    m.raycast = () => {}
+    m.renderOrder = 2
+    return m
+  }, [ringMaterial])
+  const ringLife = useRef(0)
 
   // the glow: an additive copy of each mesh, faint all over and brighter towards its silhouette
   const overlays = useRef<Mesh[]>([])
@@ -305,11 +380,11 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
   useEffect(() => () => setOverlay(null), []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useFrame((_, dt) => {
-    if (!lookup.current) lookup.current = build()
+    if (!lookup.current || (lookup.current.partial && Math.random() < 0.05)) lookup.current = build() ?? lookup.current
 
     // hover
     const p = pointer.current
-    if (p.dirty || (controls && !controls.enabled)) {
+    if (p.dirty || cameraBusy() || (controls && !controls.enabled)) {
       p.dirty = false
       const hovered = p.inside ? pick(p.x, p.y) : null
       const before = interactionState().hovered
@@ -320,7 +395,7 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
     // glow on hover, but not on the object whose panel is open: the camera is already on it
     const { hovered, open } = interactionState()
     const isOpen = hovered && open && hovered.interaction === open.interaction && hovered.item === open.item
-    setOverlay(hovered && !isOpen ? hovered.meshes : null)
+    setOverlay(hovered && !isOpen && hovered.interaction.glow !== false ? hovered.meshes : null)
 
     // click bounce
     const pl = pulse.current
@@ -338,19 +413,12 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
       }
     }
 
-    // camera glide
-    const g = glide.current
-    if (g && controls) {
-      g.t = Math.min(1, g.t + Math.min(dt, 0.05) / GLIDE_SECONDS)
-      const k = easeInOut(g.t)
-      camera.position.lerpVectors(g.fromPos, g.toPos, k)
-      controls.target.lerpVectors(g.fromTarget, g.toTarget, k)
-      camera.lookAt(controls.target)
-      if (g.t >= 1) {
-        glide.current = null
-        controls.enabled = true
-        controls.update()
-      }
+    // the walk-to ring fades out
+    if (ringLife.current > 0) {
+      ringLife.current = Math.max(0, ringLife.current - dt / 1.2)
+      ring.visible = ringLife.current > 0
+      ringMaterial.opacity = 0.85 * ringLife.current
+      ring.scale.setScalar(0.6 + 0.6 * (1 - ringLife.current))
     }
 
     // open the panel once the bounce has peaked
@@ -360,5 +428,5 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
     }
   })
 
-  return null
+  return <primitive object={ring} />
 }

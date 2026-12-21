@@ -4,25 +4,54 @@ import { NeutralToneMapping } from 'three'
 import { initialQuality, QUALITY, saveQuality, type QualityLevel } from './config/quality'
 import { Experience } from './scene/Experience'
 import { useMoodName } from './mood/store'
+import { closeChat, useChat } from './chat/store'
 import { closePanel, useInteraction } from './interaction/store'
+import { ChatPanel } from './ui/ChatPanel'
 import { LampColourButton } from './ui/ColourWheel'
 import { InfoPanel } from './ui/InfoPanel'
 import { LoadingScreen } from './ui/LoadingScreen'
+import { Mailbox } from './ui/Mailbox'
 import { TimeOfDay } from './ui/TimeOfDay'
+import { TourControls } from './ui/TourControls'
 
 export function App() {
   const [level, setLevel] = useState<QualityLevel>(initialQuality)
   const quality = QUALITY[level]
   const [wheelOpen, setWheelOpen] = useState(false)
+  const [mailOpen, setMailOpen] = useState(false)
   const moodName = useMoodName()
   const { open: panel } = useInteraction()
-  // one pop-up at a time: an object's panel closes the lamp wheel and vice versa
+  const { open: chat } = useChat()
+  // one pop-up at a time: an object's panel, the chat, the mailbox and the lamp wheel close each other
   useEffect(() => {
-    if (panel) setWheelOpen(false)
+    if (panel) {
+      setWheelOpen(false)
+      setMailOpen(false)
+      closeChat()
+    }
   }, [panel])
+  useEffect(() => {
+    if (chat) {
+      setWheelOpen(false)
+      setMailOpen(false)
+      closePanel()
+    }
+  }, [chat])
   const toggleWheel = (open: boolean) => {
-    if (open) closePanel()
+    if (open) {
+      closePanel()
+      closeChat()
+      setMailOpen(false)
+    }
     setWheelOpen(open)
+  }
+  const toggleMail = (open: boolean) => {
+    if (open) {
+      closePanel()
+      closeChat()
+      setWheelOpen(false)
+    }
+    setMailOpen(open)
   }
 
   const toggle = () => {
@@ -42,7 +71,10 @@ export function App() {
         <Experience quality={quality} onLampClick={() => toggleWheel(true)} />
       </Canvas>
       {moodName === 'night' && <LampColourButton open={wheelOpen} onToggle={toggleWheel} />}
+      <Mailbox open={mailOpen} onToggle={toggleMail} besideLamp={moodName === 'night'} />
       <InfoPanel />
+      <ChatPanel />
+      <TourControls />
       <div className="hud">
         <TimeOfDay />
         <button className="hud-button" onClick={toggle} title="Lower settings for slower devices">
