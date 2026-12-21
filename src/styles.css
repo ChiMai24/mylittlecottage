@@ -44,3 +44,61 @@ canvas {
 .hud-button:hover {
   background: #fff;
 }
+
+/* ---- cream paper panels (Phase 3 grows these into the full panel system) ---- */
+.paper-panel {
+  position: fixed;
+  z-index: 20;
+  background: #fbf6ea;
+  border: 1.5px solid #e2d6bf;
+  border-radius: 18px;
+  padding: 12px 14px 14px;
+  box-shadow: 0 8px 28px rgba(60, 40, 20, 0.22);
+  color: #5a4a3a;
+  font-size: 13px;
+}
+
+.paper-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.icon-button {
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid #e2d6bf;
+  background: #fff;
+  color: #5a4a3a;
+  cursor: pointer;
+}
+
+.colour-wheel canvas {
+  display: block;
+  border-radius: 50%;
+  cursor: crosshair;
+  touch-action: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.colour-wheel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px #e2d6bf;
+}

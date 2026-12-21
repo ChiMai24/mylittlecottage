@@ -3,10 +3,14 @@ import { useThree } from '@react-three/fiber'
 import { Suspense, useEffect } from 'react'
 import type { QualitySettings } from '../config/quality'
 import { Meadow } from '../meadow/Meadow'
-import { SKY } from '../meadow/Sky'
+import { MoodDriver } from '../mood/MoodDriver'
+import { mood, setMood } from '../mood/store'
+import { FairyLights } from './FairyLights'
 import { Lighting } from './Lighting'
+import { NightLights, type LampClick } from './NightLights'
 import { PostFX } from './PostFX'
 import { Room } from './Room'
+import { roomUniforms } from './roomMaterials'
 
 /** Dev only: exposes the camera, controls, renderer and scene as window.__chi for debugging views. */
 function DevHandle() {
@@ -15,21 +19,24 @@ function DevHandle() {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   useEffect(() => {
-    if (import.meta.env.DEV) Object.assign(window, { __chi: { camera, controls, gl, scene } })
+    if (import.meta.env.DEV) Object.assign(window, { __chi: { camera, controls, gl, scene, mood, setMood, roomUniforms } })
   }, [camera, controls, gl, scene])
   return null
 }
 
 /** Everything inside the <Canvas>. Phase 3 replaces the basic orbit camera. */
-export function Experience({ quality }: { quality: QualitySettings }) {
+export function Experience({ quality, onLampClick }: { quality: QualitySettings; onLampClick: (c: LampClick) => void }) {
   return (
     <>
-      <color attach="background" args={[SKY.horizon]} />
-      <fog attach="fog" args={[SKY.horizon, 60, 620]} />
+      <color attach="background" args={['#dcebef']} />
+      <fog attach="fog" args={['#dcebef', 60, 620]} />
+      <MoodDriver />
       <Lighting shadows={quality.shadows} />
       <Meadow quality={quality} />
       <Suspense fallback={null}>
         <Room shadows={quality.shadows} />
+        <NightLights shadows={quality.shadows} onLampClick={onLampClick} />
+        <FairyLights />
       </Suspense>
       <OrbitControls
         makeDefault

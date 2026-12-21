@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "exposure": 1.0,
+  "moods": {
+    "morning": {
+      "floor_backwall": {
+        "file": "morning_floor_backwall.webp",
+        "scale": 2.45315
+      },
+      "wall_left": {
+        "file": "morning_wall_left.webp",
+        "scale": 2.2578
+      },
+      "wall_right": {
+        "file": "morning_wall_right.webp",
+        "scale": 1.74035
+      },
+      "furniture": {
+        "file": "morning_furniture.webp",
+        "scale": 1.34259
+      },
+      "floorlight": {
+        "file": "morning_floorlight.webp",
+        "scale": 1.48555
+      }
+    },
+    "dawn": {
+      "floor_backwall": {
+        "file": "dawn_floor_backwall.webp",
+        "scale": 2.01708
+      },
+      "wall_left": {
+        "file": "dawn_wall_left.webp",
+        "scale": 1.25001
+      },
+      "wall_right": {
+        "file": "dawn_wall_right.webp",
+        "scale": 1.7995
+      },
+      "furniture": {
+        "file": "dawn_furniture.webp",
+        "scale": 1.02701
+      },
+      "floorlight": {
+        "file": "dawn_floorlight.webp",
+        "scale": 1.06543
+      }
+    },
+    "night": {
+      "floor_backwall": {
+        "file": "night_floor_backwall.webp",
+        "scale": 0.23799
+      },
+      "wall_left": {
+        "file": "night_wall_left.webp",
+        "scale": 0.21028
+      },
+      "wall_right": {
+        "file": "night_wall_right.webp",
+        "scale": 0.16348
+      },
+      "furniture": {
+        "file": "night_furniture.webp",
+        "scale": 0.12421
+      },
+      "floorlight": {
+        "file": "night_floorlight.webp",
+        "scale": 0.13312
+      }
+    }
+  }
+}

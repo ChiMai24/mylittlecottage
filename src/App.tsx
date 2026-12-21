@@ -4,10 +4,15 @@ import { useState } from 'react'
 import { NeutralToneMapping } from 'three'
 import { initialQuality, QUALITY, saveQuality, type QualityLevel } from './config/quality'
 import { Experience } from './scene/Experience'
+import type { LampClick } from './scene/NightLights'
+import { useMoodName } from './mood/store'
+import { ColourWheel } from './ui/ColourWheel'
 
 export function App() {
   const [level, setLevel] = useState<QualityLevel>(initialQuality)
   const quality = QUALITY[level]
+  const [wheel, setWheel] = useState<LampClick | null>(null)
+  const moodName = useMoodName()
 
   const toggle = () => {
     const next = level === 'high' ? 'low' : 'high'
@@ -23,8 +28,9 @@ export function App() {
         gl={{ antialias: true, toneMapping: NeutralToneMapping }}
         camera={{ position: [6, 2.6, 13], fov: 40, near: 0.1, far: 2000 }}
       >
-        <Experience quality={quality} />
+        <Experience quality={quality} onLampClick={setWheel} />
       </Canvas>
+      {wheel && moodName === 'night' && <ColourWheel key={wheel.id} lamp={wheel.id} x={wheel.x} y={wheel.y} onClose={() => setWheel(null)} />}
       <div className="hud">
         <button className="hud-button" onClick={toggle} title="Lower settings for slower devices">
           Graphics: {level === 'high' ? 'High' : 'Low'}

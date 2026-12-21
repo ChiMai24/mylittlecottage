@@ -1,32 +1,51 @@
-// Phase 1 daylight: a warm sun from the upper left plus sky fill.
-// Phase 2 replaces this with the time-of-day mood system and baked lightmaps.
+// Live light for the three moods. By day the sun stands BEHIND the back wall,
+// low enough that the walls shade the floor, so inside the room it only comes
+// in through the window: from the left of the window in the Morning, from the
+// right at Dawn. At Night the same light becomes dim blue moonlight and the
+// room's own lamps take over (NightLights).
 
-import { Environment } from '@react-three/drei'
-import { useThree } from '@react-three/fiber'
-import { useLayoutEffect } from 'react'
-import { SKY, SkyDome } from '../meadow/Sky'
+import { createPortal, useFrame, useThree } from '@react-three/fiber'
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { CubeCamera, DirectionalLight, HalfFloatType, HemisphereLight, Scene, WebGLCubeRenderTarget } from 'three'
+import { SkyDome } from '../meadow/Sky'
+import { mood } from '../mood/store'
 
 const SUN_DISTANCE = 30
 
 export function Lighting({ shadows }: { shadows: boolean }) {
-  const sun = SKY.sunDir.clone().multiplyScalar(SUN_DISTANCE)
   const gl = useThree((s) => s.gl)
+  const sun = useRef<DirectionalLight>(null)
+  const hemi = useRef<HemisphereLight>(null)
 
-  // Everything that casts a shadow (room, plinth, rocks) is static, so the
-  // shadow map is drawn once rather than every frame. Anything that moves a
-  // caster (e.g. the sliding walls in Phase 3) sets gl.shadowMap.needsUpdate.
+  // Everything that casts a shadow is static, so shadow maps are drawn only
+  // when something changes: the room loading, a mood fade (the sun moves), or
+  // a caster moving (e.g. the sliding walls in Phase 3), which must set
+  // gl.shadowMap.needsUpdate itself.
   useLayoutEffect(() => {
     gl.shadowMap.autoUpdate = false
     gl.shadowMap.needsUpdate = true
   }, [gl, shadows])
 
+  useFrame(() => {
+    const p = mood.current
+    if (sun.current) {
+      sun.current.position.copy(p.sunDir).multiplyScalar(SUN_DISTANCE)
+      sun.current.color.copy(p.sunColor)
+      sun.current.intensity = p.sunIntensity
+    }
+    if (hemi.current) {
+      hemi.current.color.copy(p.hemiSky)
+      hemi.current.groundColor.copy(p.hemiGround)
+      hemi.current.intensity = p.hemiIntensity
+    }
+  })
+
   return (
     <>
-      <hemisphereLight args={['#d6ecff', '#5d8a3a', 0.95]} />
+      <hemisphereLight ref={hemi} />
       <directionalLight
-        position={sun.toArray()}
-        intensity={2.3}
-        color="#fff1d6"
+        ref={sun}
+        name="Sun"
         castShadow={shadows}
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
@@ -38,10 +57,34 @@ export function Lighting({ shadows }: { shadows: boolean }) {
         shadow-camera-near={5}
         shadow-camera-far={70}
       />
-      {/* sky reflections for the pond and the room's glossy surfaces */}
-      <Environment frames={1} resolution={128} environmentIntensity={0.55}>
-        <SkyDome />
-      </Environment>
+      <MoodEnvironment />
     </>
   )
+}
+
+/**
+ * Sky reflections (for the pond and the room's glossy surfaces), rendered
+ * from a sky dome without the sun disc. Redrawn only while the mood fades.
+ */
+function MoodEnvironment() {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const { envScene, cubeCamera, target } = useMemo(() => {
+    const target = new WebGLCubeRenderTarget(128, { type: HalfFloatType })
+    const cubeCamera = new CubeCamera(1, 1000, target)
+    return { envScene: new Scene(), cubeCamera, target }
+  }, [])
+
+  useLayoutEffect(() => {
+    scene.environment = target.texture
+    return () => {
+      scene.environment = null
+    }
+  }, [scene, target])
+
+  useFrame(() => {
+    if (mood.changing) cubeCamera.update(gl, envScene)
+  })
+
+  return createPortal(<SkyDome reflection />, envScene)
 }
