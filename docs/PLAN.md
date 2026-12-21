@@ -10,7 +10,7 @@ All the room’s objects are now modelled and placed, in 4 GLBs: floor + back wa
 
 1. **Surroundings** — a painted flower meadow, pond, path, sky and drifting clouds, inspired by (not copied from) the Ghibli meadow look.
 2. **Lighting** — baked Morning and Dawn (sunset) light coming in only through the window; Night lit live by the room’s lamps. The mood follows the visitor’s local time.
-3. **Interaction basics** — the app shell: camera, sliding walls, hover glow, click-to-grow, pop-up panels.
+3. **Interaction basics** — the app shell: camera, cottage cutaway, hover glow, click-to-grow, pop-up panels.
 4. **Avatar** — your model and animations, a guided tour, and a chat powered by Gemini.
 5. **Object stories** — postcards, lion sudoku, monitor, bookshelf, closet, and more.
 6. **Sound** — gentle original music, ambience that changes with time of day, and click sounds.
@@ -59,7 +59,7 @@ Three moods, chosen automatically by the visitor’s local time: **Morning** and
 - **Colour-changing lights (3):** the two heads of the floor lamp next to the desk, and the green table lamp on the bedside cart. They start in a default warm white; clicking one opens a small colour wheel so visitors can change it.
 - **Fairy-light glow:** tiny bulbs that twinkle softly in the same dim warm yellow-white are added along the two rose garlands, the ivy garland around the butterfly poster, the flower fairy lights on the left wall and the fairy lights on the bookshelf. They’re drawn as glowing dots plus a few shared soft lights, so dozens of bulbs stay cheap to render.
 
-**W****he****n a wall slides**** d****o****wn****:** because the bake is done with both walls up, the room keeps its “lit through the window” look even when a wall is lowered. The lowered wall’s baked shadow stays on the floor, which reads as natural indoor light.
+**When a wall slides down:** the interior bake is done with both side walls up and the roof and front wall hidden, so the room keeps its “lit through the window” look even when a wall is lowered. The lowered wall’s baked shadow stays on the floor, which reads as natural indoor light.
 
 **Who:** Claude Code writes the Blender script and the three.js mood system. You run the script in Blender on your computer, since baking needs Blender and ideally a GPU. Claude Code can also run it for you if Blender is installed where it works.
 
@@ -67,8 +67,9 @@ Three moods, chosen automatically by the visitor’s local time: **Morning** and
 
 This is the app skeleton every later feature plugs into. Build it before the avatar so each object interaction is just a small add-on.
 
-- **Camera:** orbit around the diorama with limits (no going under the floor or through the meadow or behind the back wall), smooth zoom, and a “focus” move that glides the camera to face an object when it’s clicked.
-- **Sliding walls:** the left or right wall slides down when the camera swings to that side, and back up when it leaves, with everything hung on that wall moving with it.
+- **Camera:** orbit all the way around the cottage when zoomed out, with limits (no going under the floor or through the meadow), smooth zoom, and a “focus” move that glides the camera to face an object when it’s clicked. Once inside the 5 m cutaway range, keep the camera on the open (+Z) side of the room so it never sits behind the back wall.
+- **Cottage cutaway:** from the meadow the room is a closed sandstone cottage with a mossy roof, a chimney, and a fake door and windows. When the camera comes within about 5 m of the room, the roof lifts away, the front wall slides down, and the side wall on the camera's side slides down too, with everything hung on it. They come back past about 5.5 m. The fake door can be a click target that glides the camera inside.
+- **Chimney smoke (optional):** a few soft particle puffs from the chimney top, a cozy touch for evening and night.
 - **Hover and click feedback:** hovering an interactive object gives it a soft outline glow and a pointer cursor. Clicking makes it grow to about 108% and spring back over about 0.3 s, then opens its panel.
 - **Pop-up panels:** one reusable side panel (title, picture, text, buttons) in a style that matches the room: cream paper, rounded corners, a hand-drawn feel.
 - **Interactive object list:** one config file maps each object name in the GLBs (for example `Bookshelf_Mesh`, `Monitor_MonitorScreen`) to what happens on click, so adding an interaction is one entry.

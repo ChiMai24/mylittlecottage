@@ -55,6 +55,13 @@ export function setLampColour(id: LampId, hex: string) {
   listeners.forEach((l) => l())
 }
 
+/** One colour for all three lamps (the colour wheel sets them together). */
+export function setAllLampColours(hex: string) {
+  colours = { floorUp: hex, floorReading: hex, green: hex }
+  localStorage.setItem(KEY, JSON.stringify(colours))
+  listeners.forEach((l) => l())
+}
+
 export function useLampColours() {
   return useSyncExternalStore(
     (cb) => {
@@ -62,6 +69,42 @@ export function useLampColours() {
       return () => listeners.delete(cb)
     },
     () => colours,
+  )
+}
+
+// ---------------------------------------------------------- brightness store
+
+/** Five brightness steps, dimmest to brightest; the middle one is the default. */
+export const BRIGHTNESS_STEPS = [0.4, 0.7, 1, 1.35, 1.75] as const
+export const DEFAULT_BRIGHTNESS = 2
+const BRIGHTNESS_KEY = 'chi-room:lamp-brightness'
+const brightnessListeners = new Set<() => void>()
+
+function loadBrightness() {
+  const n = Number(localStorage.getItem(BRIGHTNESS_KEY))
+  return Number.isInteger(n) && n >= 0 && n < BRIGHTNESS_STEPS.length && localStorage.getItem(BRIGHTNESS_KEY) !== null ? n : DEFAULT_BRIGHTNESS
+}
+
+let brightness = loadBrightness()
+
+/** The current step (0 = dimmest … 4 = brightest). */
+export const lampBrightnessStep = () => brightness
+/** Multiplier for the three lamps, their shades and the night fill. */
+export const lampBrightness = () => BRIGHTNESS_STEPS[brightness]
+
+export function setLampBrightness(step: number) {
+  brightness = Math.min(Math.max(Math.round(step), 0), BRIGHTNESS_STEPS.length - 1)
+  localStorage.setItem(BRIGHTNESS_KEY, String(brightness))
+  brightnessListeners.forEach((l) => l())
+}
+
+export function useLampBrightness() {
+  return useSyncExternalStore(
+    (cb) => {
+      brightnessListeners.add(cb)
+      return () => brightnessListeners.delete(cb)
+    },
+    () => brightness,
   )
 }
 

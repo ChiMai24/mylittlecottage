@@ -10,7 +10,9 @@
 // (desk, bean bag, racks) shatter into thousands of tiny charts that bake into
 // blotches, so they stay live-lit. The rugs' fur shells
 // (Rug*, WavyRug*) read a top-down "floor light" map instead
-// (see src/scene/lightmaps.ts). Glass is skipped.
+// (see src/scene/lightmaps.ts). Glass is skipped, and so is the cottage
+// exterior (stone faces, door, shutters, window boxes...): it's lit live, and
+// the front wall and roof files get no lightmap at all.
 
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
@@ -30,6 +32,8 @@ export const ATLAS_SIZE = {
 }
 const PADDING = 4 // texels between charts, so bilinear filtering never bleeds across seams
 const SKIP = /^(Rug|WavyRug)|_Glass$/
+/** The cottage's outside: live-lit, never baked. */
+const EXTERIOR = /_(Stone|DoorSurround|DoorRecess|Door|Step|Iron|FakeGlass|LanternGlass|Sill|WindowFrame|Shutters|FlowerBox|Soil|Leaves|Flowers\d)$/
 /** Most triangles per m² of surface that still unwraps into a few big charts. */
 const MAX_DENSITY = { room_floor_backwall: 3200, room_wall_left: 3200, room_wall_right: 3200, room_furniture: 1200 }
 const MIN_AREA = 0.2 // m²
@@ -72,7 +76,7 @@ for (const [name, resolution] of Object.entries(ATLAS_SIZE)) {
   const seenMeshes = new Map()
   for (const node of doc.getRoot().listNodes()) {
     const mesh = node.getMesh()
-    if (!mesh || SKIP.test(node.getName()) || !wantsLightmap(mesh, name)) continue
+    if (!mesh || SKIP.test(node.getName()) || EXTERIOR.test(node.getName()) || !wantsLightmap(mesh, name)) continue
     if (seenMeshes.has(mesh)) {
       console.warn(`  ! ${node.getName()} shares a mesh with ${seenMeshes.get(mesh)}; they will share lightmap texels`)
       continue

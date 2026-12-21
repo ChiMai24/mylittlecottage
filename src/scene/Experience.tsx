@@ -1,6 +1,7 @@
 import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { PerspectiveCamera, Vector3 } from 'three'
+import { surfaceY } from '../meadow/terrainGrid'
 import { Suspense, useEffect } from 'react'
 import type { QualitySettings } from '../config/quality'
 import { Meadow } from '../meadow/Meadow'
@@ -12,7 +13,8 @@ import { Lighting } from './Lighting'
 import { NightLights, type LampClick } from './NightLights'
 import { PostFX } from './PostFX'
 import { Room } from './Room'
-import { SlidingWalls } from './SlidingWalls'
+import { Cutaway } from './Cutaway'
+import { DoorFlyIn } from './DoorFlyIn'
 import { roomUniforms } from './roomMaterials'
 
 /** Dev only: exposes the camera, controls, renderer and scene as window.__chi for debugging views. */
@@ -32,9 +34,21 @@ function DevHandle() {
  * to what it orbits (so nearby objects aren't cut off) and grows again when it
  * pulls back (keeping depth precision for the far mountains). Zooming toward
  * the cursor moves the orbit point, so it's kept above the floor and near the room.
+ * The camera may tilt up to LOOK_UP above horizontal, but never so far that it
+ * would sink below the room floor or the meadow.
  */
+const LOOK_UP = Math.PI / 6 // 30°
+const MAX_POLAR = Math.PI / 2 + LOOK_UP
+const EYE_CLEARANCE = 0.12 // metres the camera keeps above the ground
+
+/** Height of whatever the camera would stand over: the room floor or the meadow. */
+function groundY(x: number, z: number) {
+  const onPlinth = Math.abs(x) <= 1.59 && z >= -2.49 && z <= 2.4
+  return onPlinth ? 0 : surfaceY(x, z)
+}
+
 function CameraComfort() {
-  const controls = useThree((s) => s.controls) as unknown as { target: Vector3 } | null
+  const controls = useThree((s) => s.controls) as unknown as { target: Vector3; maxPolarAngle: number } | null
   useFrame(({ camera }) => {
     if (!controls) return
     const t = controls.target
@@ -44,6 +58,11 @@ function CameraComfort() {
       t.x *= 25 / r
       t.z *= 25 / r
     }
+    // Camera height = target.y + dist·cos(polar); cap the polar angle so it stays above the ground.
+    const dist = camera.position.distanceTo(t)
+    const floor = groundY(camera.position.x, camera.position.z) + EYE_CLEARANCE
+    const cosMin = Math.min(Math.max((floor - t.y) / Math.max(dist, 1e-3), -1), 1)
+    controls.maxPolarAngle = Math.min(MAX_POLAR, Math.acos(cosMin))
     const persp = camera as PerspectiveCamera
     const near = Math.min(Math.max(camera.position.distanceTo(t) * 0.08, 0.01), 0.5)
     if (Math.abs(near - persp.near) > persp.near * 0.15) {
@@ -67,7 +86,8 @@ export function Experience({ quality, onLampClick }: { quality: QualitySettings;
         <Room shadows={quality.shadows} />
         <NightLights shadows={quality.shadows} onLampClick={onLampClick} />
         <FairyLights />
-        <SlidingWalls shadows={quality.shadows} />
+        <Cutaway shadows={quality.shadows} />
+        <DoorFlyIn />
       </Suspense>
       <OrbitControls
         makeDefault
@@ -76,7 +96,7 @@ export function Experience({ quality, onLampClick }: { quality: QualitySettings;
         minDistance={0.3}
         zoomToCursor
         maxDistance={45}
-        maxPolarAngle={1.42}
+        maxPolarAngle={MAX_POLAR}
       />
       {quality.postFX && <PostFX />}
       <CameraComfort />

@@ -12,8 +12,8 @@ import { newLightmapSlot, type LightmapSlot } from './roomMaterials'
 export type AtlasName = 'floor_backwall' | 'wall_left' | 'wall_right' | 'furniture' | 'floorlight'
 export const ATLASES: AtlasName[] = ['floor_backwall', 'wall_left', 'wall_right', 'furniture', 'floorlight']
 
-/** Which atlas each room file's meshes use (same order as ROOM_FILES). */
-export const FILE_ATLAS: AtlasName[] = ['floor_backwall', 'wall_left', 'wall_right', 'furniture']
+/** Which atlas each room file's meshes use (same order as ROOM_FILES); the front wall and roof have none. */
+export const FILE_ATLAS: (AtlasName | null)[] = ['floor_backwall', 'wall_left', 'wall_right', null, null, 'furniture']
 
 /** Meshes that read the top-down floor-light map instead of their own UV2 (the rugs' fur shells). */
 export const usesFloorLight = (name: string) => /^(Rug|WavyRug)/.test(name)

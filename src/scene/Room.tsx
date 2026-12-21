@@ -1,14 +1,15 @@
-// Loads the four room GLBs (meshopt-compressed, WebP textures) exactly as
+// Loads the six room GLBs (meshopt-compressed, WebP textures) exactly as
 // authored: every object stays a separate, named node so later phases can
-// find click targets and slide Wall_Left / Wall_Right. Every material gets the
-// room lighting patch (indoor ambient, baked lightmaps, lamp-shade glow).
+// find click targets, and the cutaway can move Roof, Wall_Front, Wall_Left and
+// Wall_Right. Every material gets the room lighting patch (indoor ambient,
+// baked lightmaps, lamp-shade glow).
 
 import { useGLTF } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { Mesh, MeshStandardMaterial, type Material } from 'three'
+import { Color, Mesh, MeshStandardMaterial, type Material } from 'three'
 import { mood, moodEase } from '../mood/store'
-import { SHADE_GLOW } from './lamps'
+import { lampBrightness, lampColour, SHADE_GLOW, type LampId } from './lamps'
 import { FILE_ATLAS, fetchLightmapManifest, isComplete, lightmapSlots, loadLightmaps, usesFloorLight, type LoadedLightmaps } from './lightmaps'
 import { patchRoomMaterial, roomUniforms, type RoomPatch } from './roomMaterials'
 
@@ -16,6 +17,8 @@ export const ROOM_FILES = [
   '/models/room_floor_backwall.glb',
   '/models/room_wall_left.glb',
   '/models/room_wall_right.glb',
+  '/models/room_wall_front.glb',
+  '/models/room_roof.glb',
   '/models/room_furniture.glb',
 ] as const
 
@@ -43,13 +46,26 @@ const EMISSIVE = {
   screens: ['Monitor_MonitorScreen', 'Laptop_LaptopScreen'],
   wallLight: ['WallLight_Mesh'],
   fairy: ['FairyLights_Mesh'],
+  lantern: ['Wall_Left_LanternGlass'],
 }
+/** At night the room's soft fill takes on the three lamps' colour, this bright. */
+const NIGHT_LAMP_FILL = 0.45
+const LAMP_IDS: LampId[] = ['floorUp', 'floorReading', 'green']
+
+/** The door lantern's glass glows this colour at night. */
+const LANTERN_GLOW = '#ffb45c'
 
 export function Room({ shadows }: { shadows: boolean }) {
   const gltfs = useGLTF(ROOM_FILES as unknown as string[], USE_DRACO, USE_MESHOPT)
   const gl = useThree((s) => s.gl)
   const [lightmaps, setLightmaps] = useState<LoadedLightmaps | null>(null)
-  const [emissive] = useState(() => ({ screens: [] as MeshStandardMaterial[], wallLight: [] as MeshStandardMaterial[], fairy: [] as MeshStandardMaterial[] }))
+  const [tint] = useState(() => ({ sum: new Color(), one: new Color() }))
+  const [emissive] = useState(() => ({
+    screens: [] as MeshStandardMaterial[],
+    wallLight: [] as MeshStandardMaterial[],
+    fairy: [] as MeshStandardMaterial[],
+    lantern: [] as MeshStandardMaterial[],
+  }))
 
   // baked lightmaps, if a bake exists
   useEffect(() => {
@@ -70,7 +86,7 @@ export function Room({ shadows }: { shadows: boolean }) {
   // another doesn't) is cloned, one variant per patch, so each mesh gets the right one.
   useLayoutEffect(() => {
     const variants = new Map<string, Material>()
-    emissive.screens.length = emissive.wallLight.length = emissive.fairy.length = 0
+    emissive.screens.length = emissive.wallLight.length = emissive.fairy.length = emissive.lantern.length = 0
     gltfs.forEach((gltf, fileIndex) => {
       gltf.scene.traverse((o) => {
         if (!(o as Mesh).isMesh) return
@@ -135,11 +151,19 @@ export function Room({ shadows }: { shadows: boolean }) {
     }
 
     roomUniforms.uIndoorDirect.value = shadows ? 1 : p.lamps
-    roomUniforms.uIndoorFill.value.copy(p.indoorFill)
+    // night fill: the mood's dim fill gives way to the lamps' (averaged, linear) colour as they come on
+    tint.sum.setRGB(0, 0, 0)
+    for (const id of LAMP_IDS) tint.sum.add(tint.one.set(lampColour(id)))
+    tint.sum.multiplyScalar((NIGHT_LAMP_FILL * lampBrightness()) / LAMP_IDS.length)
+    roomUniforms.uIndoorFill.value.copy(p.indoorFill).lerp(tint.sum, p.lamps)
 
     for (const m of emissive.screens) m.emissiveIntensity = 0.5 + p.screens * 1.6
     for (const m of emissive.wallLight) m.emissiveIntensity = 1 + p.lamps * 3
     for (const m of emissive.fairy) m.emissiveIntensity = 1 + p.fairy * 2.5
+    for (const m of emissive.lantern) {
+      m.emissive.set(LANTERN_GLOW)
+      m.emissiveIntensity = p.lamps * 2.2
+    }
   })
 
   return (

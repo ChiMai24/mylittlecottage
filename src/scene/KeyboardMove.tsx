@@ -32,7 +32,7 @@ const typingInto = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
 
 export function KeyboardMove() {
-  const controls = useThree((s) => s.controls) as unknown as { target: Vector3; update?: () => void } | null
+  const controls = useThree((s) => s.controls) as unknown as { target: Vector3; enabled?: boolean; update?: () => void } | null
   const held = useRef(new Set<string>())
   const shift = useRef(false)
   const velocity = useMemo(() => new Vector3(), [])
@@ -63,7 +63,7 @@ export function KeyboardMove() {
   }, [])
 
   useFrame(({ camera }, dt) => {
-    if (!controls) return
+    if (!controls || controls.enabled === false) return // e.g. while the camera glides in through the door
     dt = Math.min(dt, 0.1)
     const h = held.current
     const x = (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0)

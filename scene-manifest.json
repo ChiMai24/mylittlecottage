@@ -1,1111 +1,1174 @@
 {
-  "units": "metres",
-  "up": "+Y",
-  "openSide": "+Z (the room is open toward +Z; back wall at z=-2.25)",
-  "interior": {
-    "x": [
-      -1.35,
-      1.35
-    ],
-    "z": [
-      -2.25,
-      2.25
-    ],
-    "wallHeight": 3.1,
-    "wallThickness": 0.12
-  },
-  "window": {
-    "x": [
-      -0.1,
-      0.93
-    ],
-    "y": [
-      0.6,
-      2.7
-    ],
-    "wall": "back",
-    "note": "Measured to the decorative frame; glass is transparent (alpha blend)."
-  },
-  "files": {
-    "models/room_floor_backwall.glb": "Floor + back wall (static)",
-    "models/room_wall_left.glb": "Left wall (slides)",
-    "models/room_wall_right.glb": "Right wall (slides)",
-    "models/room_furniture.glb": "All furniture and objects (static)"
-  },
-  "groups": {
-    "Magnets": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 7,
-      "bboxMin": [
-        -0.933,
-        1.055,
-        -2.249
-      ],
-      "bboxMax": [
-        -0.455,
-        1.316,
-        -2.233
-      ]
-    },
-    "LaceCurtain": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 3,
-      "bboxMin": [
-        -0.252,
-        0.62,
-        -2.256
-      ],
-      "bboxMax": [
-        1.072,
-        2.772,
-        -2.099
-      ]
-    },
-    "XOPillow": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 1,
-      "bboxMin": [
-        0.19,
-        0.707,
-        -2.278
-      ],
-      "bboxMax": [
-        0.64,
-        0.955,
-        -2.199
-      ]
-    },
-    "RoseGarlandCorner": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 1,
-      "bboxMin": [
-        1.193,
-        0.0,
-        -2.233
-      ],
-      "bboxMax": [
-        1.346,
-        2.5,
-        -2.186
-      ]
-    },
-    "RoseGarland": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.283,
-        2.14,
-        -2.248
-      ],
-      "bboxMax": [
-        -0.167,
-        2.64,
-        -2.148
-      ]
-    },
-    "Poster_Growth": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 5,
-      "bboxMin": [
-        -0.995,
-        1.35,
-        -2.25
-      ],
-      "bboxMax": [
-        -0.455,
-        2.14,
-        -2.225
-      ]
-    },
-    "Wall_Back_Window_Shade": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 1,
-      "bboxMin": [
-        -0.0,
-        2.5,
-        -2.3
-      ],
-      "bboxMax": [
-        0.83,
-        2.56,
-        -2.24
-      ]
-    },
-    "Wall_Back_Window_Lock": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 1,
-      "bboxMin": [
-        0.385,
-        1.658,
-        -2.28
-      ],
-      "bboxMax": [
-        0.445,
-        1.668,
-        -2.262
-      ]
-    },
-    "Wall_Back_Window_Glass": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 1,
-      "bboxMin": [
-        0.075,
-        0.775,
-        -2.34
-      ],
-      "bboxMax": [
-        0.755,
-        2.505,
-        -2.296
-      ]
-    },
-    "Wall_Back_Window_Sashes": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 1,
-      "bboxMin": [
-        0.025,
-        0.71,
-        -2.355
-      ],
-      "bboxMax": [
-        0.805,
-        2.565,
-        -2.28
-      ]
-    },
-    "Wall_Back_Window_Trim": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 1,
-      "bboxMin": [
-        -0.1,
-        0.6,
-        -2.37
-      ],
-      "bboxMax": [
-        0.93,
-        2.7,
-        -2.185
-      ]
-    },
-    "Wall_Back_Baseboard": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.35,
-        -0.0,
-        -2.25
-      ],
-      "bboxMax": [
-        1.35,
-        0.12,
-        -2.234
-      ]
-    },
-    "Wall_Back_CapStrip": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.488,
-        3.055,
-        -2.388
-      ],
-      "bboxMax": [
-        1.488,
-        3.1,
-        -2.232
-      ]
-    },
-    "Wall_Back_Cap": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.52,
-        3.1,
-        -2.41
-      ],
-      "bboxMax": [
-        1.52,
-        3.17,
-        -2.21
-      ]
-    },
-    "Wall_Back_Body": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Wall_Back",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.47,
-        -0.0,
-        -2.37
-      ],
-      "bboxMax": [
-        1.47,
-        3.1,
-        -2.25
-      ]
-    },
-    "Floor_Plinth": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Floor",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.59,
-        -0.32,
-        -2.49
-      ],
-      "bboxMax": [
-        1.59,
-        -0.13,
-        2.4
-      ]
-    },
-    "Floor_Marble": {
-      "file": "models/room_floor_backwall.glb",
-      "parent": "Floor",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.53,
-        -0.14,
-        -2.43
-      ],
-      "bboxMax": [
-        1.53,
-        0.0,
-        2.34
-      ]
-    },
-    "FairyLights": {
-      "file": "models/room_wall_left.glb",
-      "parent": "Wall_Left",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.348,
-        1.705,
-        -1.7
-      ],
-      "bboxMax": [
-        -1.329,
-        1.945,
-        0.248
-      ]
-    },
-    "HangingPlantWall": {
-      "file": "models/room_wall_left.glb",
-      "parent": "Wall_Left",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.348,
-        1.29,
-        -1.881
-      ],
-      "bboxMax": [
-        -1.263,
-        2.09,
-        -1.639
-      ]
-    },
-    "WallLight": {
-      "file": "models/room_wall_left.glb",
-      "parent": "Wall_Left",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.349,
-        1.95,
-        -1.7
-      ],
-      "bboxMax": [
-        -1.257,
-        2.07,
-        -0.974
-      ]
-    },
-    "Postcards": {
-      "file": "models/room_wall_left.glb",
-      "parent": "Wall_Left",
-      "meshNodes": 24,
-      "bboxMin": [
-        -1.349,
-        1.158,
-        -1.433
-      ],
-      "bboxMax": [
-        -1.348,
-        1.688,
-        -0.117
-      ]
-    },
-    "Poster_OliveYou": {
-      "file": "models/room_wall_left.glb",
-      "parent": "Wall_Left",
-      "meshNodes": 5,
-      "bboxMin": [
-        -1.35,
-        1.1,
-        -1.01
-      ],
-      "bboxMax": [
-        -1.328,
-        1.73,
-        -0.58
-      ]
-    },
-    "Wall_Left_Baseboard": {
-      "file": "models/room_wall_left.glb",
-      "parent": "Wall_Left",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.35,
-        -0.0,
-        -2.234
-      ],
-      "bboxMax": [
-        -1.334,
-        0.12,
-        2.246
-      ]
-    },
-    "Wall_Left_CapStrip": {
-      "file": "models/room_wall_left.glb",
-      "parent": "Wall_Left",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.488,
-        3.055,
-        -2.3
-      ],
-      "bboxMax": [
-        -1.332,
-        3.1,
-        2.268
-      ]
-    },
-    "Wall_Left_Cap": {
-      "file": "models/room_wall_left.glb",
-      "parent": "Wall_Left",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.51,
-        3.1,
-        -2.3
-      ],
-      "bboxMax": [
-        -1.31,
-        3.164,
-        2.29
-      ]
-    },
-    "Wall_Left_Body": {
-      "file": "models/room_wall_left.glb",
-      "parent": "Wall_Left",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.47,
-        0.0,
-        -2.31
-      ],
-      "bboxMax": [
-        -1.35,
-        3.1,
-        2.25
-      ]
-    },
-    "IvyGarland": {
-      "file": "models/room_wall_right.glb",
-      "parent": "Wall_Right",
-      "meshNodes": 4,
-      "bboxMin": [
-        1.31,
-        0.018,
-        -0.564
-      ],
-      "bboxMax": [
-        1.347,
-        2.485,
-        0.788
-      ]
-    },
-    "Poster_Butterflies": {
-      "file": "models/room_wall_right.glb",
-      "parent": "Wall_Right",
-      "meshNodes": 5,
-      "bboxMin": [
-        1.325,
-        1.2,
-        -0.2
-      ],
-      "bboxMax": [
-        1.35,
-        2.14,
-        0.44
-      ]
-    },
-    "Wall_Right_Baseboard": {
-      "file": "models/room_wall_right.glb",
-      "parent": "Wall_Right",
-      "meshNodes": 1,
-      "bboxMin": [
-        1.334,
-        -0.0,
-        -2.234
-      ],
-      "bboxMax": [
-        1.35,
-        0.12,
-        2.246
-      ]
-    },
-    "Wall_Right_CapStrip": {
-      "file": "models/room_wall_right.glb",
-      "parent": "Wall_Right",
-      "meshNodes": 1,
-      "bboxMin": [
-        1.332,
-        3.055,
-        -2.3
-      ],
-      "bboxMax": [
-        1.488,
-        3.1,
-        2.268
-      ]
-    },
-    "Wall_Right_Cap": {
-      "file": "models/room_wall_right.glb",
-      "parent": "Wall_Right",
-      "meshNodes": 1,
-      "bboxMin": [
-        1.31,
-        3.1,
-        -2.3
-      ],
-      "bboxMax": [
-        1.51,
-        3.164,
-        2.29
-      ]
-    },
-    "Wall_Right_Body": {
-      "file": "models/room_wall_right.glb",
-      "parent": "Wall_Right",
-      "meshNodes": 1,
-      "bboxMin": [
-        1.35,
-        0.0,
-        -2.31
-      ],
-      "bboxMax": [
-        1.47,
-        3.1,
-        2.25
-      ]
-    },
-    "Plushies": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 2,
-      "bboxMin": [
-        0.516,
-        0.435,
-        -0.137
-      ],
-      "bboxMax": [
-        1.08,
-        0.95,
-        0.339
-      ]
-    },
-    "Camera": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 1,
-      "bboxMin": [
-        1.102,
-        1.728,
-        1.717
-      ],
-      "bboxMax": [
-        1.241,
-        1.824,
-        1.863
-      ]
-    },
-    "SocialCubes": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 4,
-      "bboxMin": [
-        1.065,
-        1.225,
-        -1.764
-      ],
-      "bboxMax": [
-        1.199,
-        1.345,
-        -1.196
-      ]
-    },
-    "PlushLion": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 1,
-      "bboxMin": [
-        -0.721,
-        0.547,
-        -1.947
-      ],
-      "bboxMax": [
-        -0.465,
-        0.877,
-        -1.705
-      ]
-    },
-    "HangingPlantDesk": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 1,
-      "bboxMin": [
-        0.999,
-        0.58,
-        -1.028
-      ],
-      "bboxMax": [
-        1.241,
-        1.38,
-        -0.943
-      ]
-    },
-    "ShoeRack": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.34,
-        0.0,
-        1.62
-      ],
-      "bboxMax": [
-        -1.09,
-        1.0,
-        2.24
-      ]
-    },
-    "ClothingRack": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.34,
-        0.0,
-        0.59
-      ],
-      "bboxMax": [
-        -0.79,
-        1.52,
-        1.59
-      ]
-    },
-    "GreenTableLamp": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 2,
-      "bboxMin": [
-        -0.239,
-        0.729,
-        -2.185
-      ],
-      "bboxMax": [
-        0.069,
-        1.229,
-        -1.877
-      ]
-    },
-    "Monitor": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 3,
-      "bboxMin": [
-        1.108,
-        0.697,
-        -1.889
-      ],
-      "bboxMax": [
-        1.287,
-        1.09,
-        -1.351
-      ]
-    },
-    "Laptop": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 6,
-      "bboxMin": [
-        0.745,
-        0.697,
-        -1.508
-      ],
-      "bboxMax": [
-        1.171,
-        0.912,
-        -1.08
-      ]
-    },
-    "Bookshelf": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 1,
-      "bboxMin": [
-        1.009,
-        0.0,
-        1.165
-      ],
-      "bboxMax": [
-        1.34,
-        1.8,
-        2.027
-      ]
-    },
-    "SideTableSet": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 4,
-      "bboxMin": [
-        0.96,
-        0.0,
-        0.763
-      ],
-      "bboxMax": [
-        1.346,
-        0.648,
-        1.145
-      ]
-    },
-    "OfficeChair": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 1,
-      "bboxMin": [
-        0.274,
-        0.0,
-        -1.946
-      ],
-      "bboxMax": [
-        0.82,
-        0.9,
-        -1.354
-      ]
-    },
-    "WavyRug": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 61,
-      "bboxMin": [
-        -0.74,
-        -0.0,
-        -0.23
-      ],
-      "bboxMax": [
-        0.46,
-        0.038,
-        1.37
-      ]
-    },
-    "Rug": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 17,
-      "bboxMin": [
-        -1.068,
-        0.0,
-        -2.206
-      ],
-      "bboxMax": [
-        0.728,
-        0.048,
-        -0.406
-      ]
-    },
-    "BeanBag": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 1,
-      "bboxMin": [
-        0.429,
-        0.0,
-        -0.494
-      ],
-      "bboxMax": [
-        1.34,
-        0.8,
-        0.734
-      ]
-    },
-    "FloorLamp": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 2,
-      "bboxMin": [
-        1.004,
-        0.0,
-        -1.019
-      ],
-      "bboxMax": [
-        1.338,
-        1.9,
-        -0.434
-      ]
-    },
-    "BedsideCart": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 7,
-      "bboxMin": [
-        -0.285,
-        0.0,
-        -2.175
-      ],
-      "bboxMax": [
-        0.115,
-        0.73,
-        -1.885
-      ]
-    },
-    "Chest": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.34,
-        0.0,
-        -0.23
-      ],
-      "bboxMax": [
-        -0.75,
-        0.96,
-        0.56
-      ]
-    },
-    "Desk": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 1,
-      "bboxMin": [
-        0.73,
-        0.0,
-        -1.95
-      ],
-      "bboxMax": [
-        1.34,
-        1.36,
-        -1.03
-      ]
-    },
-    "Bed": {
-      "file": "models/room_furniture.glb",
-      "parent": "Furniture",
-      "meshNodes": 1,
-      "bboxMin": [
-        -1.454,
-        0.0,
-        -2.24
-      ],
-      "bboxMax": [
-        -0.279,
-        0.92,
-        -0.239
-      ]
-    }
-  },
-  "interactions": [
-    {
-      "target": "Postcards",
-      "nodes": [
-        "Postcard_CableCar_Card",
-        "Postcard_Cat_Card",
-        "Postcard_Cave_Card",
-        "Postcard_Chandelier_Card",
-        "Postcard_Figures_Card",
-        "Postcard_Hotel_Card",
-        "Postcard_Ibex_Card",
-        "Postcard_Lombard_Card",
-        "Postcard_Milano_Card",
-        "Postcard_Mountain_Card",
-        "Postcard_SepiaTown_Card",
-        "Postcard_Wharf_Card",
-        "Postcard_CableCar_Print",
-        "Postcard_Cat_Print",
-        "Postcard_Cave_Print",
-        "Postcard_Chandelier_Print",
-        "Postcard_Figures_Print",
-        "Postcard_Hotel_Print",
-        "Postcard_Ibex_Print",
-        "Postcard_Lombard_Print",
-        "Postcard_Milano_Print",
-        "Postcard_Mountain_Print",
-        "Postcard_SepiaTown_Print",
-        "Postcard_Wharf_Print"
-      ],
-      "action": "postcard",
-      "phase": 5,
-      "notes": "Each card = <Name>_Card + <Name>_Print. Enlarge to screen, flip, story, fun fact or jigsaw."
-    },
-    {
-      "target": "PlushLion",
-      "nodes": [
-        "PlushLion_Mesh"
-      ],
-      "action": "killerSudoku",
-      "phase": 5
-    },
-    {
-      "target": "Monitor",
-      "nodes": [
-        "Monitor_MonitorScreen",
-        "Monitor_MonitorBezel",
-        "Monitor_MonitorBody"
-      ],
-      "action": "workPage",
-      "phase": 5,
-      "notes": "Screen mesh is a 0..1 UV quad: render the page onto it."
-    },
-    {
-      "target": "Bookshelf",
-      "nodes": [
-        "Bookshelf_Mesh"
-      ],
-      "action": "bookReviews",
-      "phase": 5
-    },
-    {
-      "target": "Camera",
-      "nodes": [
-        "Camera_Mesh"
-      ],
-      "action": "photoMode",
-      "phase": 5
-    },
-    {
-      "target": "SocialCubes",
-      "nodes": [
-        "Cube_Instagram",
-        "Cube_Tiktok",
-        "Cube_Linkedin",
-        "Cube_Youtube"
-      ],
-      "action": "openProfileLink",
-      "phase": 5,
-      "notes": "One link per cube."
-    },
-    {
-      "target": "FloorLamp",
-      "nodes": [
-        "FloorLamp_Mesh0",
-        "FloorLamp_Mesh0_Metal"
-      ],
-      "action": "colourWheel",
-      "phase": 2,
-      "notes": "Night only. Two heads: uplight and reading arm."
-    },
-    {
-      "target": "GreenTableLamp",
-      "nodes": [
-        "GreenTableLamp_Mesh",
-        "GreenTableLamp_Mesh_Metal"
-      ],
-      "action": "colourWheel",
-      "phase": 2,
-      "notes": "Night only."
-    },
-    {
-      "target": "BeanBag",
-      "nodes": [
-        "BeanBag_Mesh0"
-      ],
-      "action": "cozyMode",
-      "phase": 5,
-      "notes": "Avatar sits, camera lowers, lights dim, rain + reading music. Rain only plays in cozy mode."
-    },
-    {
-      "target": "Poster_Butterflies",
-      "action": "butterfliesTakeFlight",
-      "phase": 5
-    },
-    {
-      "target": "Poster_Growth",
-      "action": "quoteOfTheDay",
-      "phase": 5
-    },
-    {
-      "target": "Magnets",
-      "nodes": [
-        "Magnet_CableCar",
-        "Magnet_Cards",
-        "Magnet_GoldenGate",
-        "Magnet_Hollywood",
-        "Magnet_NewYork",
-        "Magnet_SanJuan",
-        "Magnet_Vietnam"
-      ],
-      "action": "travelMap",
-      "phase": 5
-    },
-    {
-      "target": "Plushies",
-      "nodes": [
-        "PlushWinkicorn",
-        "PlushPuffMonster"
-      ],
-      "action": "plushSquish",
-      "phase": 5,
-      "notes": "Also the XOPillow. Winkicorn leaves a sparkle trail."
-    },
-    {
-      "target": "XOPillow",
-      "nodes": [
-        "XOPillow_Mesh"
-      ],
-      "action": "plushSquish",
-      "phase": 5
-    },
-    {
-      "target": "Floor",
-      "nodes": [
-        "Floor_Marble"
-      ],
-      "action": "avatarWalkTo",
-      "phase": 4,
-      "notes": "Plus the meadow terrain (built in Phase 1). Walk if near, run if far."
-    },
-    {
-      "target": "ClothingRack",
-      "nodes": [
-        "ClothingRack_Mesh"
-      ],
-      "action": "closet",
-      "phase": "later"
-    },
-    {
-      "target": "Desk",
-      "nodes": [
-        "Desk_Mesh0"
-      ],
-      "action": "drawerSurprise",
-      "phase": "later"
-    }
+ "units": "metres",
+ "up": "+Y",
+ "openSide": "+Z (the room is open toward +Z; back wall at z=-2.25)",
+ "interior": {
+  "x": [
+   -1.35,
+   1.35
   ],
-  "lights": {
-    "note": "Approximate positions in metres (room coordinates); verify against the meshes.",
-    "floorLampUplight": {
-      "pos": [
-        1.173,
-        1.868,
-        -0.858
-      ],
-      "type": "point/spot up",
-      "colourWheel": true
-    },
-    "floorLampReadingHead": {
-      "pos": [
-        1.08,
-        1.542,
-        -0.46
-      ],
-      "type": "spot, aimed toward the butterfly poster",
-      "colourWheel": true
-    },
-    "greenTableLamp": {
-      "pos": [
-        -0.084,
-        1.109,
-        -2.031
-      ],
-      "type": "point inside shade",
-      "colourWheel": true
-    },
-    "tulipLamp": {
-      "pos": [
-        1.098,
-        0.588,
-        0.978
-      ],
-      "type": "small warm point"
-    },
-    "wallLight": {
-      "pos": [
-        -1.3,
-        2.01,
-        -1.337
-      ],
-      "type": "rect/area along the tube, pointing into the room"
-    },
-    "monitorScreen": {
-      "node": "Monitor_MonitorScreen",
-      "type": "emissive glow"
-    },
-    "laptopScreen": {
-      "node": "Laptop_LaptopScreen",
-      "type": "emissive glow"
-    }
+  "z": [
+   -2.25,
+   2.25
+  ],
+  "wallHeight": 3.1,
+  "wallThickness": 0.12
+ },
+ "window": {
+  "x": [
+   -0.1,
+   0.93
+  ],
+  "y": [
+   0.6,
+   2.7
+  ],
+  "wall": "back",
+  "note": "Measured to the decorative frame; glass is transparent (alpha blend)."
+ },
+ "files": {
+  "models/room_floor_backwall.glb": "Floor + back wall (static; stone outside, painted inside)",
+  "models/room_wall_left.glb": "Left wall + fake door, window and lantern outside (cutaway)",
+  "models/room_wall_right.glb": "Right wall (cutaway)",
+  "models/room_wall_front.glb": "Front wall with fake window outside (cutaway)",
+  "models/room_roof.glb": "Hipped mossy-tile roof + stone chimney (cutaway)",
+  "models/room_furniture.glb": "All furniture and objects (static)"
+ },
+ "groups": {
+  "Magnets": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 7,
+   "bboxMin": [
+    -0.933,
+    1.055,
+    -2.249
+   ],
+   "bboxMax": [
+    -0.455,
+    1.316,
+    -2.233
+   ]
   },
-  "fairyLights": {
-    "colour": "dim warm yellow-white, gentle twinkle",
-    "targets": [
-      {
-        "group": "RoseGarland",
-        "how": "sample bulbs on the mesh surface (MeshSurfaceSampler)"
-      },
-      {
-        "group": "RoseGarlandCorner",
-        "how": "sample bulbs on the mesh surface"
-      },
-      {
-        "group": "IvyGarland",
-        "how": "sample bulbs on the IvyVine mesh (the wire)"
-      },
-      {
-        "group": "FairyLights",
-        "how": "one bulb per flower; the flowers already glow faintly (emissive)"
-      },
-      {
-        "group": "Bookshelf",
-        "how": "bulbs along the outer front frame edges: x\u22481.009, z 1.165\u20132.027, y 0\u20131.8"
-      }
-    ]
+  "LaceCurtain": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 3,
+   "bboxMin": [
+    -0.252,
+    0.62,
+    -2.256
+   ],
+   "bboxMax": [
+    1.072,
+    2.772,
+    -2.099
+   ]
   },
-  "slidingWalls": {
-    "Wall_Left": {
-      "file": "models/room_wall_left.glb",
-      "slideAxis": "y",
-      "slideDistance": 3.2,
-      "showWhen": "camera on the right side"
-    },
-    "Wall_Right": {
-      "file": "models/room_wall_right.glb",
-      "slideAxis": "y",
-      "slideDistance": 3.2,
-      "showWhen": "camera on the left side"
-    },
-    "note": "Everything hung on a wall is a child of its Wall_* node, so moving the node moves it all."
+  "XOPillow": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 1,
+   "bboxMin": [
+    0.19,
+    0.707,
+    -2.278
+   ],
+   "bboxMax": [
+    0.64,
+    0.955,
+    -2.199
+   ]
   },
-  "avatar": {
-    "heightM": 1.67,
-    "spawnSuggestion": [
-      0.0,
-      0.0,
-      0.9
-    ]
+  "RoseGarlandCorner": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 1,
+   "bboxMin": [
+    1.193,
+    0.0,
+    -2.233
+   ],
+   "bboxMax": [
+    1.346,
+    2.5,
+    -2.186
+   ]
+  },
+  "RoseGarland": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.283,
+    2.14,
+    -2.248
+   ],
+   "bboxMax": [
+    -0.167,
+    2.64,
+    -2.148
+   ]
+  },
+  "Poster_Growth": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 5,
+   "bboxMin": [
+    -0.995,
+    1.35,
+    -2.25
+   ],
+   "bboxMax": [
+    -0.455,
+    2.14,
+    -2.225
+   ]
+  },
+  "Wall_Back_Window_Shade": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 1,
+   "bboxMin": [
+    -0.0,
+    2.5,
+    -2.3
+   ],
+   "bboxMax": [
+    0.83,
+    2.56,
+    -2.24
+   ]
+  },
+  "Wall_Back_Window_Lock": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 1,
+   "bboxMin": [
+    0.385,
+    1.658,
+    -2.28
+   ],
+   "bboxMax": [
+    0.445,
+    1.668,
+    -2.262
+   ]
+  },
+  "Wall_Back_Window_Glass": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 1,
+   "bboxMin": [
+    0.075,
+    0.775,
+    -2.34
+   ],
+   "bboxMax": [
+    0.755,
+    2.505,
+    -2.296
+   ]
+  },
+  "Wall_Back_Window_Sashes": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 1,
+   "bboxMin": [
+    0.025,
+    0.71,
+    -2.355
+   ],
+   "bboxMax": [
+    0.805,
+    2.565,
+    -2.28
+   ]
+  },
+  "Wall_Back_Window_Trim": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 1,
+   "bboxMin": [
+    -0.1,
+    0.6,
+    -2.37
+   ],
+   "bboxMax": [
+    0.93,
+    2.7,
+    -2.185
+   ]
+  },
+  "Wall_Back_Baseboard": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.35,
+    -0.0,
+    -2.25
+   ],
+   "bboxMax": [
+    1.35,
+    0.12,
+    -2.234
+   ]
+  },
+  "Wall_Back_CapStrip": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.488,
+    3.055,
+    -2.388
+   ],
+   "bboxMax": [
+    1.488,
+    3.1,
+    -2.232
+   ]
+  },
+  "Wall_Back_Cap": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.52,
+    3.1,
+    -2.41
+   ],
+   "bboxMax": [
+    1.52,
+    3.17,
+    -2.21
+   ]
+  },
+  "Wall_Back_Body": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Wall_Back",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.47,
+    -0.0,
+    -2.37
+   ],
+   "bboxMax": [
+    1.47,
+    3.1,
+    -2.25
+   ]
+  },
+  "Floor_Plinth": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Floor",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.59,
+    -0.32,
+    -2.49
+   ],
+   "bboxMax": [
+    1.59,
+    -0.13,
+    2.4
+   ]
+  },
+  "Floor_Marble": {
+   "file": "models/room_floor_backwall.glb",
+   "parent": "Floor",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.53,
+    -0.14,
+    -2.43
+   ],
+   "bboxMax": [
+    1.53,
+    0.0,
+    2.34
+   ]
+  },
+  "FairyLights": {
+   "file": "models/room_wall_left.glb",
+   "parent": "Wall_Left",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.348,
+    1.705,
+    -1.7
+   ],
+   "bboxMax": [
+    -1.329,
+    1.945,
+    0.248
+   ]
+  },
+  "HangingPlantWall": {
+   "file": "models/room_wall_left.glb",
+   "parent": "Wall_Left",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.348,
+    1.29,
+    -1.881
+   ],
+   "bboxMax": [
+    -1.263,
+    2.09,
+    -1.639
+   ]
+  },
+  "WallLight": {
+   "file": "models/room_wall_left.glb",
+   "parent": "Wall_Left",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.349,
+    1.95,
+    -1.7
+   ],
+   "bboxMax": [
+    -1.257,
+    2.07,
+    -0.974
+   ]
+  },
+  "Postcards": {
+   "file": "models/room_wall_left.glb",
+   "parent": "Wall_Left",
+   "meshNodes": 24,
+   "bboxMin": [
+    -1.349,
+    1.158,
+    -1.433
+   ],
+   "bboxMax": [
+    -1.348,
+    1.688,
+    -0.117
+   ]
+  },
+  "Poster_OliveYou": {
+   "file": "models/room_wall_left.glb",
+   "parent": "Wall_Left",
+   "meshNodes": 5,
+   "bboxMin": [
+    -1.35,
+    1.1,
+    -1.01
+   ],
+   "bboxMax": [
+    -1.328,
+    1.73,
+    -0.58
+   ]
+  },
+  "Wall_Left_Baseboard": {
+   "file": "models/room_wall_left.glb",
+   "parent": "Wall_Left",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.35,
+    -0.0,
+    -2.234
+   ],
+   "bboxMax": [
+    -1.334,
+    0.12,
+    2.246
+   ]
+  },
+  "Wall_Left_CapStrip": {
+   "file": "models/room_wall_left.glb",
+   "parent": "Wall_Left",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.488,
+    3.055,
+    -2.3
+   ],
+   "bboxMax": [
+    -1.332,
+    3.1,
+    2.268
+   ]
+  },
+  "Wall_Left_Cap": {
+   "file": "models/room_wall_left.glb",
+   "parent": "Wall_Left",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.51,
+    3.1,
+    -2.3
+   ],
+   "bboxMax": [
+    -1.31,
+    3.164,
+    2.29
+   ]
+  },
+  "Wall_Left_Body": {
+   "file": "models/room_wall_left.glb",
+   "parent": "Wall_Left",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.47,
+    0.0,
+    -2.31
+   ],
+   "bboxMax": [
+    -1.35,
+    3.1,
+    2.25
+   ]
+  },
+  "IvyGarland": {
+   "file": "models/room_wall_right.glb",
+   "parent": "Wall_Right",
+   "meshNodes": 4,
+   "bboxMin": [
+    1.31,
+    0.018,
+    -0.564
+   ],
+   "bboxMax": [
+    1.347,
+    2.485,
+    0.788
+   ]
+  },
+  "Poster_Butterflies": {
+   "file": "models/room_wall_right.glb",
+   "parent": "Wall_Right",
+   "meshNodes": 5,
+   "bboxMin": [
+    1.325,
+    1.2,
+    -0.2
+   ],
+   "bboxMax": [
+    1.35,
+    2.14,
+    0.44
+   ]
+  },
+  "Wall_Right_Baseboard": {
+   "file": "models/room_wall_right.glb",
+   "parent": "Wall_Right",
+   "meshNodes": 1,
+   "bboxMin": [
+    1.334,
+    -0.0,
+    -2.234
+   ],
+   "bboxMax": [
+    1.35,
+    0.12,
+    2.246
+   ]
+  },
+  "Wall_Right_CapStrip": {
+   "file": "models/room_wall_right.glb",
+   "parent": "Wall_Right",
+   "meshNodes": 1,
+   "bboxMin": [
+    1.332,
+    3.055,
+    -2.3
+   ],
+   "bboxMax": [
+    1.488,
+    3.1,
+    2.268
+   ]
+  },
+  "Wall_Right_Cap": {
+   "file": "models/room_wall_right.glb",
+   "parent": "Wall_Right",
+   "meshNodes": 1,
+   "bboxMin": [
+    1.31,
+    3.1,
+    -2.3
+   ],
+   "bboxMax": [
+    1.51,
+    3.164,
+    2.29
+   ]
+  },
+  "Wall_Right_Body": {
+   "file": "models/room_wall_right.glb",
+   "parent": "Wall_Right",
+   "meshNodes": 1,
+   "bboxMin": [
+    1.35,
+    0.0,
+    -2.31
+   ],
+   "bboxMax": [
+    1.47,
+    3.1,
+    2.25
+   ]
+  },
+  "Plushies": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 2,
+   "bboxMin": [
+    0.516,
+    0.435,
+    -0.137
+   ],
+   "bboxMax": [
+    1.08,
+    0.95,
+    0.339
+   ]
+  },
+  "Camera": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 1,
+   "bboxMin": [
+    1.102,
+    1.728,
+    1.717
+   ],
+   "bboxMax": [
+    1.241,
+    1.824,
+    1.863
+   ]
+  },
+  "SocialCubes": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 4,
+   "bboxMin": [
+    1.065,
+    1.225,
+    -1.764
+   ],
+   "bboxMax": [
+    1.199,
+    1.345,
+    -1.196
+   ]
+  },
+  "PlushLion": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 1,
+   "bboxMin": [
+    -0.721,
+    0.547,
+    -1.947
+   ],
+   "bboxMax": [
+    -0.465,
+    0.877,
+    -1.705
+   ]
+  },
+  "HangingPlantDesk": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 1,
+   "bboxMin": [
+    0.999,
+    0.58,
+    -1.028
+   ],
+   "bboxMax": [
+    1.241,
+    1.38,
+    -0.943
+   ]
+  },
+  "ShoeRack": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.34,
+    0.0,
+    1.62
+   ],
+   "bboxMax": [
+    -1.09,
+    1.0,
+    2.24
+   ]
+  },
+  "ClothingRack": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.34,
+    0.0,
+    0.59
+   ],
+   "bboxMax": [
+    -0.79,
+    1.52,
+    1.59
+   ]
+  },
+  "GreenTableLamp": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 2,
+   "bboxMin": [
+    -0.239,
+    0.729,
+    -2.185
+   ],
+   "bboxMax": [
+    0.069,
+    1.229,
+    -1.877
+   ]
+  },
+  "Monitor": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 3,
+   "bboxMin": [
+    1.108,
+    0.697,
+    -1.889
+   ],
+   "bboxMax": [
+    1.287,
+    1.09,
+    -1.351
+   ]
+  },
+  "Laptop": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 6,
+   "bboxMin": [
+    0.745,
+    0.697,
+    -1.508
+   ],
+   "bboxMax": [
+    1.171,
+    0.912,
+    -1.08
+   ]
+  },
+  "Bookshelf": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 1,
+   "bboxMin": [
+    1.009,
+    0.0,
+    1.165
+   ],
+   "bboxMax": [
+    1.34,
+    1.8,
+    2.027
+   ]
+  },
+  "SideTableSet": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 4,
+   "bboxMin": [
+    0.96,
+    0.0,
+    0.763
+   ],
+   "bboxMax": [
+    1.346,
+    0.648,
+    1.145
+   ]
+  },
+  "OfficeChair": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 1,
+   "bboxMin": [
+    0.274,
+    0.0,
+    -1.946
+   ],
+   "bboxMax": [
+    0.82,
+    0.9,
+    -1.354
+   ]
+  },
+  "WavyRug": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 61,
+   "bboxMin": [
+    -0.74,
+    -0.0,
+    -0.23
+   ],
+   "bboxMax": [
+    0.46,
+    0.038,
+    1.37
+   ]
+  },
+  "Rug": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 17,
+   "bboxMin": [
+    -1.068,
+    0.0,
+    -2.206
+   ],
+   "bboxMax": [
+    0.728,
+    0.048,
+    -0.406
+   ]
+  },
+  "BeanBag": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 1,
+   "bboxMin": [
+    0.429,
+    0.0,
+    -0.494
+   ],
+   "bboxMax": [
+    1.34,
+    0.8,
+    0.734
+   ]
+  },
+  "FloorLamp": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 2,
+   "bboxMin": [
+    1.004,
+    0.0,
+    -1.019
+   ],
+   "bboxMax": [
+    1.338,
+    1.9,
+    -0.434
+   ]
+  },
+  "BedsideCart": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 7,
+   "bboxMin": [
+    -0.285,
+    0.0,
+    -2.175
+   ],
+   "bboxMax": [
+    0.115,
+    0.73,
+    -1.885
+   ]
+  },
+  "Chest": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.34,
+    0.0,
+    -0.23
+   ],
+   "bboxMax": [
+    -0.75,
+    0.96,
+    0.56
+   ]
+  },
+  "Desk": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 1,
+   "bboxMin": [
+    0.73,
+    0.0,
+    -1.95
+   ],
+   "bboxMax": [
+    1.34,
+    1.36,
+    -1.03
+   ]
+  },
+  "Bed": {
+   "file": "models/room_furniture.glb",
+   "parent": "Furniture",
+   "meshNodes": 1,
+   "bboxMin": [
+    -1.454,
+    0.0,
+    -2.24
+   ],
+   "bboxMax": [
+    -0.279,
+    0.92,
+    -0.239
+   ]
+  },
+  "Wall_Front": {
+   "file": "models/room_wall_front.glb",
+   "parent": null,
+   "meshNodes": 17,
+   "bboxMin": [
+    -1.52,
+    -0.0,
+    2.21
+   ],
+   "bboxMax": [
+    1.52,
+    3.17,
+    2.571
+   ]
+  },
+  "Roof": {
+   "file": "models/room_roof.glb",
+   "parent": null,
+   "meshNodes": 8,
+   "bboxMin": [
+    -1.857,
+    2.897,
+    -2.757
+   ],
+   "bboxMax": [
+    1.857,
+    5.382,
+    2.757
+   ]
   }
+ },
+ "interactions": [
+  {
+   "target": "Postcards",
+   "nodes": [
+    "Postcard_CableCar_Card",
+    "Postcard_Cat_Card",
+    "Postcard_Cave_Card",
+    "Postcard_Chandelier_Card",
+    "Postcard_Figures_Card",
+    "Postcard_Hotel_Card",
+    "Postcard_Ibex_Card",
+    "Postcard_Lombard_Card",
+    "Postcard_Milano_Card",
+    "Postcard_Mountain_Card",
+    "Postcard_SepiaTown_Card",
+    "Postcard_Wharf_Card",
+    "Postcard_CableCar_Print",
+    "Postcard_Cat_Print",
+    "Postcard_Cave_Print",
+    "Postcard_Chandelier_Print",
+    "Postcard_Figures_Print",
+    "Postcard_Hotel_Print",
+    "Postcard_Ibex_Print",
+    "Postcard_Lombard_Print",
+    "Postcard_Milano_Print",
+    "Postcard_Mountain_Print",
+    "Postcard_SepiaTown_Print",
+    "Postcard_Wharf_Print"
+   ],
+   "action": "postcard",
+   "phase": 5,
+   "notes": "Each card = <Name>_Card + <Name>_Print. Enlarge to screen, flip, story, fun fact or jigsaw."
+  },
+  {
+   "target": "PlushLion",
+   "nodes": [
+    "PlushLion_Mesh"
+   ],
+   "action": "killerSudoku",
+   "phase": 5
+  },
+  {
+   "target": "Monitor",
+   "nodes": [
+    "Monitor_MonitorScreen",
+    "Monitor_MonitorBezel",
+    "Monitor_MonitorBody"
+   ],
+   "action": "workPage",
+   "phase": 5,
+   "notes": "Screen mesh is a 0..1 UV quad: render the page onto it."
+  },
+  {
+   "target": "Bookshelf",
+   "nodes": [
+    "Bookshelf_Mesh"
+   ],
+   "action": "bookReviews",
+   "phase": 5
+  },
+  {
+   "target": "Camera",
+   "nodes": [
+    "Camera_Mesh"
+   ],
+   "action": "photoMode",
+   "phase": 5
+  },
+  {
+   "target": "SocialCubes",
+   "nodes": [
+    "Cube_Instagram",
+    "Cube_Tiktok",
+    "Cube_Linkedin",
+    "Cube_Youtube"
+   ],
+   "action": "openProfileLink",
+   "phase": 5,
+   "notes": "One link per cube."
+  },
+  {
+   "target": "FloorLamp",
+   "nodes": [
+    "FloorLamp_Mesh0",
+    "FloorLamp_Mesh0_Metal"
+   ],
+   "action": "colourWheel",
+   "phase": 2,
+   "notes": "Night only. Two heads: uplight and reading arm."
+  },
+  {
+   "target": "GreenTableLamp",
+   "nodes": [
+    "GreenTableLamp_Mesh",
+    "GreenTableLamp_Mesh_Metal"
+   ],
+   "action": "colourWheel",
+   "phase": 2,
+   "notes": "Night only."
+  },
+  {
+   "target": "BeanBag",
+   "nodes": [
+    "BeanBag_Mesh0"
+   ],
+   "action": "cozyMode",
+   "phase": 5,
+   "notes": "Avatar sits, camera lowers, lights dim, rain + reading music. Rain only plays in cozy mode."
+  },
+  {
+   "target": "Poster_Butterflies",
+   "action": "butterfliesTakeFlight",
+   "phase": 5
+  },
+  {
+   "target": "Poster_Growth",
+   "action": "quoteOfTheDay",
+   "phase": 5
+  },
+  {
+   "target": "Magnets",
+   "nodes": [
+    "Magnet_CableCar",
+    "Magnet_Cards",
+    "Magnet_GoldenGate",
+    "Magnet_Hollywood",
+    "Magnet_NewYork",
+    "Magnet_SanJuan",
+    "Magnet_Vietnam"
+   ],
+   "action": "travelMap",
+   "phase": 5
+  },
+  {
+   "target": "Plushies",
+   "nodes": [
+    "PlushWinkicorn",
+    "PlushPuffMonster"
+   ],
+   "action": "plushSquish",
+   "phase": 5,
+   "notes": "Also the XOPillow. Winkicorn leaves a sparkle trail."
+  },
+  {
+   "target": "XOPillow",
+   "nodes": [
+    "XOPillow_Mesh"
+   ],
+   "action": "plushSquish",
+   "phase": 5
+  },
+  {
+   "target": "Floor",
+   "nodes": [
+    "Floor_Marble"
+   ],
+   "action": "avatarWalkTo",
+   "phase": 4,
+   "notes": "Plus the meadow terrain (built in Phase 1). Walk if near, run if far."
+  },
+  {
+   "target": "ClothingRack",
+   "nodes": [
+    "ClothingRack_Mesh"
+   ],
+   "action": "closet",
+   "phase": "later"
+  },
+  {
+   "target": "Desk",
+   "nodes": [
+    "Desk_Mesh0"
+   ],
+   "action": "drawerSurprise",
+   "phase": "later"
+  }
+ ],
+ "lights": {
+  "note": "Approximate positions in metres (room coordinates); verify against the meshes.",
+  "floorLampUplight": {
+   "pos": [
+    1.173,
+    1.868,
+    -0.858
+   ],
+   "type": "point/spot up",
+   "colourWheel": true
+  },
+  "floorLampReadingHead": {
+   "pos": [
+    1.08,
+    1.542,
+    -0.46
+   ],
+   "type": "spot, aimed toward the butterfly poster",
+   "colourWheel": true
+  },
+  "greenTableLamp": {
+   "pos": [
+    -0.084,
+    1.109,
+    -2.031
+   ],
+   "type": "point inside shade",
+   "colourWheel": true
+  },
+  "tulipLamp": {
+   "pos": [
+    1.098,
+    0.588,
+    0.978
+   ],
+   "type": "small warm point"
+  },
+  "wallLight": {
+   "pos": [
+    -1.3,
+    2.01,
+    -1.337
+   ],
+   "type": "rect/area along the tube, pointing into the room"
+  },
+  "monitorScreen": {
+   "node": "Monitor_MonitorScreen",
+   "type": "emissive glow"
+  },
+  "laptopScreen": {
+   "node": "Laptop_LaptopScreen",
+   "type": "emissive glow"
+  },
+  "doorLantern": {
+   "pos": [
+    -1.655,
+    1.82,
+    1.77
+   ],
+   "type": "small warm point outside the left-wall door; glow mesh Wall_Left_LanternGlass at night"
+  }
+ },
+ "fairyLights": {
+  "colour": "dim warm yellow-white, gentle twinkle",
+  "targets": [
+   {
+    "group": "RoseGarland",
+    "how": "sample bulbs on the mesh surface (MeshSurfaceSampler)"
+   },
+   {
+    "group": "RoseGarlandCorner",
+    "how": "sample bulbs on the mesh surface"
+   },
+   {
+    "group": "IvyGarland",
+    "how": "sample bulbs on the IvyVine mesh (the wire)"
+   },
+   {
+    "group": "FairyLights",
+    "how": "one bulb per flower; the flowers already glow faintly (emissive)"
+   },
+   {
+    "group": "Bookshelf",
+    "how": "bulbs along the outer front frame edges: x\u22481.009, z 1.165\u20132.027, y 0\u20131.8"
+   }
+  ]
+ },
+ "avatar": {
+  "heightM": 1.67,
+  "spawnSuggestion": [
+   0.0,
+   0.0,
+   0.9
+  ]
+ },
+ "cutaway": {
+  "rule": "Camera farther than ~5 m from the room centre (0, 1.5, 0): everything shows, a closed stone cottage. Within ~5 m: Roof and Wall_Front hide, and the side wall on the camera's side hides (Wall_Left when camera x < -1, Wall_Right when x > 1; both stay up when the camera is in front). Use hysteresis (hide at 5.0 m, show again at 5.5 m) and animate rather than pop.",
+  "nodes": {
+   "Roof": {
+    "file": "models/room_roof.glb",
+    "hideBy": "fade or lift up ~1.5 m then hide",
+    "near": true
+   },
+   "Wall_Front": {
+    "file": "models/room_wall_front.glb",
+    "hideBy": "slide down 3.2 m",
+    "near": true
+   },
+   "Wall_Left": {
+    "file": "models/room_wall_left.glb",
+    "hideBy": "slide down 3.2 m",
+    "near": "when camera is on the left side"
+   },
+   "Wall_Right": {
+    "file": "models/room_wall_right.glb",
+    "hideBy": "slide down 3.2 m",
+    "near": "when camera is on the right side"
+   }
+  },
+  "note": "Everything on a wall is a child of its node, so moving the node moves it all. Wall_Back never hides. The wooden caps stay with their walls."
+ },
+ "exterior": {
+  "chimneyTop": [
+   0.72,
+   5.28,
+   -1.05
+  ],
+  "chimneySmoke": "soft particle puffs from chimneyTop (optional, a nice night/evening touch)",
+  "fakeDoor": "Wall_Left_Door (left wall outside, z 0.63-1.47); could be a click target that says 'come in' and flies the camera inside",
+  "stoneMaterial": "Sandstone (tiling texture, 1.6 m per tile)",
+  "roofEave_y": 3.01,
+  "ridge_y": 4.53
+ }
 }

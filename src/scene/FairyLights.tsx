@@ -173,7 +173,6 @@ export function FairyLights() {
   return (
     <group name="FairyLights">
       {built?.map((b) => <Fragment key={b.mesh.name}>{createPortal(<primitive object={b.mesh} />, b.parent)}</Fragment>)}
-      <SharedGlow position={[-0.72, 2.35, -2.05]} />
       <SharedGlow position={[1.05, 1.3, 1.1]} />
     </group>
   )

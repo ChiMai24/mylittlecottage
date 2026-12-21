@@ -1,8 +1,12 @@
-// A small colour wheel for recolouring a lamp at night: pick a hue and
-// strength on the wheel, or go back to the default warm white.
+// The lamp colour control: a round button with a light-bulb icon in the top
+// right corner opens a colour wheel that recolours all three lamps at once
+// (the floor lamp's two heads and the green table lamp). Pick a hue and
+// strength on the wheel, or go back to the default warm white. A five-step
+// slider brightens or dims the lamps and the room's night fill together. The lamps only
+// shine at night, so the button shows only then.
 
 import { useEffect, useRef } from 'react'
-import { LAMP_LABELS, lampColour, setLampColour, WARM_WHITE, type LampId } from '../scene/lamps'
+import { BRIGHTNESS_STEPS, lampColour, setAllLampColours, setLampBrightness, useLampBrightness, useLampColours, WARM_WHITE } from '../scene/lamps'
 
 const SIZE = 168
 
@@ -39,9 +43,41 @@ function drawWheel(canvas: HTMLCanvasElement) {
   ctx.putImageData(img, 0, 0)
 }
 
-export function ColourWheel({ lamp, x, y, onClose }: { lamp: LampId; x: number; y: number; onClose: () => void }) {
+/** A simple light-bulb outline with a few rays. */
+function BulbIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 17.5h6M10 20.5h4" />
+      <path d="M12 5.5a5 5 0 0 0-3 9c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a5 5 0 0 0-3-9z" />
+      <path d="M12 1.5v1.2M4.6 4.6l.9.9M19.4 4.6l-.9.9M2.5 11h1.2M20.3 11h1.2" />
+    </svg>
+  )
+}
+
+export function LampColourButton({ open, onToggle }: { open: boolean; onToggle: (open: boolean) => void }) {
+  const colours = useLampColours()
+  return (
+    <div className="lamp-colour">
+      <button
+        className={`lamp-colour-button${open ? ' is-open' : ''}`}
+        onClick={() => onToggle(!open)}
+        aria-label="Lamp colour"
+        aria-expanded={open}
+        title="Lamp colour"
+        style={{ color: colours.floorUp === WARM_WHITE ? undefined : colours.floorUp }}
+      >
+        <BulbIcon />
+      </button>
+      {open && <ColourWheel onClose={() => onToggle(false)} />}
+    </div>
+  )
+}
+
+function ColourWheel({ onClose }: { onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const dragging = useRef(false)
+  const colours = useLampColours()
+  const brightness = useLampBrightness()
 
   useEffect(() => {
     if (canvas.current) drawWheel(canvas.current)
@@ -59,17 +95,13 @@ export function ColourWheel({ lamp, x, y, onClose }: { lamp: LampId; x: number; 
     const dy = e.clientY - rect.top - rect.height / 2
     const d = Math.min(1, Math.hypot(dx, dy) / (rect.width / 2))
     const hue = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360
-    setLampColour(lamp, hsvToHex(hue, d, 1))
+    setAllLampColours(hsvToHex(hue, d, 1))
   }
 
-  // keep the panel on screen
-  const left = Math.min(Math.max(12, x + 16), window.innerWidth - SIZE - 44)
-  const top = Math.min(Math.max(12, y - 120), window.innerHeight - SIZE - 120)
-
   return (
-    <div className="paper-panel colour-wheel" style={{ left, top }} role="dialog" aria-label={`Colour for ${LAMP_LABELS[lamp]}`}>
+    <div className="paper-panel colour-wheel" role="dialog" aria-label="Lamp colour">
       <div className="paper-panel-head">
-        <span>{LAMP_LABELS[lamp]}</span>
+        <span>Lamp colour</span>
         <button className="icon-button" onClick={onClose} aria-label="Close">
           ×
         </button>
@@ -86,11 +118,32 @@ export function ColourWheel({ lamp, x, y, onClose }: { lamp: LampId; x: number; 
         onPointerUp={() => (dragging.current = false)}
       />
       <div className="colour-wheel-row">
-        <span className="swatch" style={{ background: lampColour(lamp) }} />
-        <button className="hud-button" onClick={() => setLampColour(lamp, WARM_WHITE)}>
+        <span className="swatch" style={{ background: colours.floorUp ?? lampColour('floorUp') }} />
+        <button className="hud-button" onClick={() => setAllLampColours(WARM_WHITE)}>
           Warm white
         </button>
       </div>
+      <label className="brightness">
+        <span className="brightness-label">
+          <span>Dim</span>
+          <span>Brightness</span>
+          <span>Bright</span>
+        </span>
+        <input
+          type="range"
+          min={0}
+          max={BRIGHTNESS_STEPS.length - 1}
+          step={1}
+          value={brightness}
+          onChange={(e) => setLampBrightness(Number(e.target.value))}
+          aria-valuetext={`${brightness + 1} of ${BRIGHTNESS_STEPS.length}`}
+        />
+        <span className="brightness-ticks" aria-hidden="true">
+          {BRIGHTNESS_STEPS.map((_, i) => (
+            <span key={i} className={i <= brightness ? 'is-on' : ''} />
+          ))}
+        </span>
+      </label>
     </div>
   )
 }

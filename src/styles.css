@@ -126,6 +126,40 @@ canvas {
   cursor: pointer;
 }
 
+/* lamp colour: a round bulb button in the top-right corner, its wheel just below */
+.lamp-colour {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.lamp-colour-button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid #e2d6bf;
+  background: #fbf6ea;
+  color: #c9a24a;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(60, 40, 20, 0.16);
+}
+
+.lamp-colour-button:hover,
+.lamp-colour-button.is-open {
+  background: #fff;
+}
+
+.lamp-colour .colour-wheel {
+  position: static;
+}
+
 .colour-wheel canvas {
   display: block;
   border-radius: 50%;
@@ -141,10 +175,66 @@ canvas {
   margin-top: 10px;
 }
 
+/* lamp brightness: one slider, five steps */
+.brightness {
+  display: block;
+  margin-top: 12px;
+}
+
+.brightness-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #8a7a66;
+  margin-bottom: 2px;
+}
+
+.brightness-label span:nth-child(2) {
+  font-weight: 700;
+  color: #5a4a3a;
+}
+
+.brightness input[type='range'] {
+  width: 100%;
+  margin: 4px 0 2px;
+  accent-color: #e98fb8;
+  cursor: pointer;
+}
+
+.brightness-ticks {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.brightness-ticks span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e2d6bf;
+}
+
+.brightness-ticks span.is-on {
+  background: #e98fb8;
+}
+
 .swatch {
   width: 26px;
   height: 26px;
   border-radius: 50%;
   border: 2px solid #fff;
   box-shadow: 0 0 0 1.5px #e2d6bf;
+}
+
+/* "Come in" label over the cottage door on hover */
+.door-tip {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(255, 250, 242, 0.92);
+  color: #5a4636;
+  font-family: 'Nunito', 'Segoe UI Rounded', 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(60, 40, 20, 0.18);
 }

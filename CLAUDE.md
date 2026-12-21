@@ -14,9 +14,13 @@ A cozy, cute-realistic 3D model of Chi's dorm room, set in a Ghibli-inspired flo
 | File | Contents |
 |---|---|
 | `public/models/room_floor_backwall.glb` | Floor, plinth, back wall, window, curtain, posters, magnets, rose garlands, XO pillow (static) |
-| `public/models/room_wall_left.glb` | Left wall and everything hung on it (slides) |
-| `public/models/room_wall_right.glb` | Right wall, ivy garland and butterfly poster (slides) |
+| `public/models/room_wall_left.glb` | Left wall and everything hung on it; outside: fake arched door, window, lantern (cutaway) |
+| `public/models/room_wall_right.glb` | Right wall, ivy garland and butterfly poster (cutaway) |
+| `public/models/room_wall_front.glb` | Front wall, painted inside, stone outside with a fake window (cutaway) |
+| `public/models/room_roof.glb` | Hipped mossy-tile roof with a stone chimney (cutaway) |
 | `public/models/room_furniture.glb` | All furniture and objects (static) |
+
+The floor and back-wall file is stone outside and painted inside. Every wall's outside is a separate `*_Stone` mesh, plus trim meshes (`_Sill`, `_Shutters`, `_FlowerBox`...).
 
 - These web files are compressed with **meshopt geometry + WebP textures**. The loader needs `MeshoptDecoder`. drei's `useGLTF` handles this: call `useGLTF(url, true, true)`, or set the decoder on GLTFLoader.
 - The uncompressed originals live in `source-models/` (a separate download). Use them for the Blender lighting bake, since Blender can't read meshopt. Re-run `scripts/compress.sh` after any change.
@@ -29,8 +33,11 @@ A cozy, cute-realistic 3D model of Chi's dorm room, set in a Ghibli-inspired flo
 - Back-wall window, measured to its decorative frame: x −0.10 to 0.93, y 0.60 to 2.70.
 - Every group's name, file and bounding box is in **`scene-manifest.json`**. Use it rather than guessing positions.
 
-## Sliding walls (Sims-style cutaway)
-`Wall_Left` and `Wall_Right` are the root nodes of their files. Everything hung on a wall (posters, postcards, light, plant, fairy lights, ivy) is a child of that node. Animate the node's y down about 3.2 m to hide the wall when the camera swings to its side, and back up when the camera leaves. Built in `src/scene/SlidingWalls.tsx`: a wall lowers when the camera is beyond its outer face and either more than 40° round to that side or with the wall between it and the orbit target (close-ups). It rises again below 32° once the wall is out of the way. A shadow-only stand-in box on layer 1 (seen only by the sun's shadow camera) keeps the lowered wall's sun shadow, so daylight still enters only through the window.
+## Cottage cutaway
+From outside, the room is a closed sandstone cottage: stone outer walls, a front wall, a roof and a chimney. `Roof`, `Wall_Front`, `Wall_Left` and `Wall_Right` are the root nodes of their files, and everything hung on a wall is its child. Built in `src/scene/Cutaway.tsx` (details in `scene-manifest.json → cutaway`):
+- Farther than 11 m from the room centre (0, 1.5, 0), everything shows. Within 10 m (hysteresis; the plan's 5 / 5.5 m was widened at Chi's request), the roof lifts 1.5 m and fades (alpha-hash dither, so it stays opaque-sorted), the front wall slides down 3.2 m, and the side wall on the camera's side slides down too (`Wall_Left` when the camera's x < −1, `Wall_Right` when x > 1; it returns inside ±0.85). `Wall_Back` never moves. Fully hidden parts are set invisible.
+- The fake front door (`Wall_Left_Door`) is a click target (`src/scene/DoorFlyIn.tsx`): an invisible hit box over it, parented to `Wall_Left`, brightens the door and shows "Come in" on hover. Clicking glides the camera round to the door and through it (a centripetal Catmull-Rom path, swinging round a corner when coming from the far side) to a view across the room. The orbit controls and keyboard moves pause meanwhile; the cutaway lowers the left wall on the way in and raises it behind the camera.
+- A shadow-only stand-in box per side wall on layer 1 (seen only by the sun's shadow camera) keeps a lowered side wall's sun shadow, so daylight still enters only through the window.
 
 ## Interactions
 `scene-manifest.json → interactions` maps each clickable group or node to an action id and its phase. Put these in one config file (for example `src/config/interactions.ts`) so adding an interaction is one entry. Every clickable object gets:
@@ -39,9 +46,9 @@ A cozy, cute-realistic 3D model of Chi's dorm room, set in a Ghibli-inspired flo
 
 ## Lighting summary (Phase 2)
 - The mood follows the visitor's local time. Morning is about 06:00–16:00, Dawn (meaning sunset, golden evening light) is 16:00–19:00, and Night is after 19:00. The bottom-right switch (Auto · Day · Dawn · Night, `src/ui/TimeOfDay.tsx`) lets visitors pick a mood; Auto (the default) follows the clock.
-- Morning and Dawn use lightmaps baked in Blender Cycles, with both walls up and sunlight entering only through the window. The sun is left of the window in the Morning bake and right of it in the Dawn bake. Cross-fade between moods over about 2 s.
-- At Night, lamps switch on automatically. Approximate positions are in `scene-manifest.json → lights`.
-- Colour wheel: the floor lamp's two heads and the green table lamp. They start warm white and can be recoloured by clicking.
+- Morning and Dawn use lightmaps baked in Blender Cycles for the **interior**, with both side walls up, the roof and front wall left out, and sunlight entering only through the window. The cottage exterior uses real-time sun and sky light. The sun is left of the window in the Morning bake and right of it in the Dawn bake. Cross-fade between moods over about 2 s.
+- At Night, lamps switch on automatically, including the warm lantern by the fake door. Approximate positions are in `scene-manifest.json → lights`.
+- Colour wheel: the floor lamp's two heads and the green table lamp. They start warm white and are recoloured together from the top-right lamp button.
 - Fairy-light glow, in a dim warm yellow-white with a gentle twinkle, goes on the two rose garlands, the ivy garland, the flower fairy lights (left wall) and along the bookshelf's front frame. See `scene-manifest.json → fairyLights`.
 
 ## Avatar (Phase 4)
@@ -57,17 +64,17 @@ A cozy, cute-realistic 3D model of Chi's dorm room, set in a Ghibli-inspired flo
 - `src/meadow/field.ts` defines the meadow's shape (heights, pond, path, room footprint). `src/meadow/terrainGrid.ts` → `surfaceY(x, z)` gives the height of the actual faceted ground: use it to place anything on the meadow, including the avatar's click-to-walk targets.
 - Wind sway and drifting cloud shadows come from one shader patch (`meadowShader.ts`) with a shared clock.
 - **The shadow map is static** (`gl.shadowMap.autoUpdate = false`). Anything that moves a shadow caster (the sliding walls, the avatar) must set `gl.shadowMap.needsUpdate = true` while it moves.
-- The orbit camera zooms toward the cursor down to 0.3 m; `CameraComfort` in `Experience.tsx` shrinks the near plane as it gets close and keeps the orbit point above the floor. W/A/S/D and the arrow keys slide the camera and its orbit point up, down, left and right (`src/scene/KeyboardMove.tsx`; Shift goes faster). Graphics presets are in `src/config/quality.ts`. "Low" is the default on phones and is toggled from the bottom-right button.
+- The orbit camera zooms toward the cursor down to 0.3 m; `CameraComfort` in `Experience.tsx` shrinks the near plane as it gets close, keeps the orbit point above the floor, and lets the camera tilt up to 30° above horizontal while never dipping below the floor or the meadow. W/A/S/D and the arrow keys slide the camera and its orbit point up, down, left and right (`src/scene/KeyboardMove.tsx`; Shift goes faster). Graphics presets are in `src/config/quality.ts`. "Low" is the default on phones and is toggled from the bottom-right button.
 
 ## Lighting (Phase 2, built)
 - **Mood:** `src/mood/` holds the moods (`moods.ts`: every colour and strength per mood), the store (`store.ts`: `mood.current` is the blended state, `mood.changing` flags fade frames) and `MoodDriver` (local time, re-checked every 30 s, 2 s cross-fade). `pinMood()` (the time switch, or `?mood=morning|dawn|night` in the URL) picks a mood by hand. Anything static (shadow maps, the reflection cube) redraws only while `mood.changing`.
 - **Sun:** it stands behind the back wall and enters only through the window (left of it in the Morning, right at Dawn). Its patch is drawn live by the shadow-mapped directional light. Room reflections use a sun-less sky cube (`MoodEnvironment` in `Lighting.tsx`), so the sun disc never shows in the room.
 - **Room material patch** (`src/scene/roomMaterials.ts`, applied in `Room.tsx`): it turns the sky fill down inside the room (the room has no ceiling), adds the per-mood indoor fill (`indoorFill` in `moods.ts`: bright in Day and Dawn, dim at Night) to baked and live-lit surfaces alike, mixes the two mood lightmaps, and adds the lamp-shade glow regions. A material shared by meshes that need different patches is cloned per patch.
-- **Lightmaps** hold soft light only: sky light plus every bounce, with the direct sun subtracted. Only large, simple surfaces have them (floor, plinth, walls, window trim, poster boards, bed, chest, bookshelf). The decimated scan-style furniture shatters into tiny UV charts that bake into blotches. The rugs read a top-down floor-light map. Small, dense objects stay live-lit. To rebuild:
+- **Lightmaps** hold soft light only: sky light plus every bounce, with the direct sun subtracted. Only large, simple surfaces have them (floor, plinth, walls, window trim, poster boards, bed, chest, bookshelf). The decimated scan-style furniture shatters into tiny UV charts that bake into blotches. The rugs read a top-down floor-light map. Small, dense objects and the whole cottage exterior (`EXTERIOR` in `scripts/lightmap-uv.mjs`; the front wall and roof files have no atlas) stay live-lit. To rebuild:
   1. `node scripts/lightmap-uv.mjs` adds TEXCOORD_1 to the originals and writes `source-models/uv2/`.
-  2. `bash scripts/compress.sh` writes `public/models/`, keeping TEXCOORD_1.
+  2. `bash scripts/compress.sh` writes `public/models/`, keeping TEXCOORD_1 (the front wall and roof come straight from `source-models/`).
   3. `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup -P scripts/bake/bake_lightmaps.py` writes `public/lightmaps/` (about 15 min on the laptop GPU; `--samples 32 --res-scale 0.25` gives a quick preview). Tune overall brightness with `exposure` in `public/lightmaps/manifest.json`, no re-bake needed.
   The site falls back to live lighting if the manifest or any image is missing.
-- **Night** (`NightLights.tsx`): floor uplight and green lamp are point lights with static 512 shadow maps (high quality only). The reading head is a spot light aimed at the butterfly poster. The tulip lamp is a small point light, and the wall light is a RectAreaLight parented to `Wall_Left`. Lights are hidden by day.
-- **Colour wheel** (`src/ui/ColourWheel.tsx`): at night only, invisible hit proxies around the three heads open it. Colours are saved in localStorage (`chi-room:lamp-colours`) and Reset returns a lamp to warm white.
-- **Fairy lights** (`FairyLights.tsx`): seeded instanced bulbs sampled on the garlands, the ivy and the flower string, plus a line along the bookshelf frame. Bulbs on a wall are children of that wall, so they slide with it. They twinkle via instance colours with bloom, plus two shared soft point lights. **Fireflies** are in `src/meadow/Fireflies.tsx`.
+- **Night** (`NightLights.tsx`): floor uplight and green lamp are point lights with static 512 shadow maps (high quality only). The reading head is a spot light aimed at the butterfly poster. The tulip lamp is a small point light, and the wall light is a RectAreaLight parented to `Wall_Left`, as is the door lantern's small warm point light (its glass, `Wall_Left_LanternGlass`, glows too). Lights are hidden by day.
+- **Colour wheel** (`src/ui/ColourWheel.tsx`): at night only, a round light-bulb button in the top-right corner (or clicking one of the three heads, via invisible hit proxies) opens it. One colour sets all three lamps at once (`setAllLampColours`). Colours are saved in localStorage (`chi-room:lamp-colours`), and Warm white resets them. A five-step Brightness slider under the wheel (`BRIGHTNESS_STEPS` in `lamps.ts`: ×0.4, 0.7, 1, 1.35, 1.75; saved as `chi-room:lamp-brightness`) scales the three lamps, the night fill and, more gently (square root), their shade glow. At night the room's soft fill takes on the lamps' averaged colour (`NIGHT_LAMP_FILL` in `Room.tsx`) in place of the dim lavender `indoorFill`.
+- **Fairy lights** (`FairyLights.tsx`): seeded instanced bulbs sampled on the garlands, the ivy and the flower string, plus a line along the bookshelf frame. Bulbs on a wall are children of that wall, so they slide with it. They twinkle via instance colours with bloom, plus one shared soft point light by the bookshelf (the one by the back-wall rose garland made a hot spot on the wall and was removed). **Fireflies** are in `src/meadow/Fireflies.tsx`.
