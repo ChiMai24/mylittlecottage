@@ -52,7 +52,7 @@ const EMISSIVE = {
 /** The cottage's fake windows glow warm at night, as if lit from inside. */
 const WINDOW_GLOW = '#ffc477'
 /** At night the room's soft fill takes on the three lamps' colour, this bright. */
-const NIGHT_LAMP_FILL = 0.45
+const NIGHT_LAMP_FILL = 0.52
 const LAMP_IDS: LampId[] = ['floorUp', 'floorReading', 'green']
 
 /** The door lantern's glass glows this colour at night. */

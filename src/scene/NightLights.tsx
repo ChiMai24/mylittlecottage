@@ -1,14 +1,14 @@
 // Night lighting: every lamp switches on by itself after dark, in warm pools of
 // light. Only the green table lamp and the floor lamp's uplight cast shadows.
-// The three colour-changing heads open the colour wheel when clicked.
+// Clicking a lamp at night opens the colour wheel (src/config/interactions.ts).
 
-import { createPortal, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { createPortal, useFrame, useThree } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Color, Object3D, PointLight, RectAreaLight, SpotLight } from 'three'
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 import { mood, useMoodName } from '../mood/store'
 import { cottageGlowUniforms } from './cottageGlow'
-import { LAMP_POS, lampBrightness, READING_TARGET, SHADE_GLOW, useLampColours, type LampId } from './lamps'
+import { LAMP_POS, lampBrightness, READING_TARGET, SHADE_GLOW, useLampColours } from './lamps'
 
 /** Light strengths at full night (candela / nits, three.js physical units). */
 const POWER = { floorUp: 2.4, floorReading: 5, green: 1.8, tulip: 0.3, wallLight: 9, lantern: 1.4 }
@@ -22,9 +22,7 @@ const COTTAGE_GLOW = { colour: '#ffc78a', strength: 0.85, roof: 1 }
 /** The lantern beside the fake front door, outside the left wall (scene-manifest → lights.doorLantern). */
 const LANTERN = { pos: [-1.655, 1.82, 1.77] as const, colour: '#ffb45c' }
 
-export type LampClick = { id: LampId; x: number; y: number }
-
-export function NightLights({ shadows, onLampClick }: { shadows: boolean; onLampClick: (c: LampClick) => void }) {
+export function NightLights({ shadows }: { shadows: boolean }) {
   const name = useMoodName()
   const colours = useLampColours()
   const scene = useThree((s) => s.scene)
@@ -129,44 +127,6 @@ export function NightLights({ shadows, onLampClick }: { shadows: boolean; onLamp
           </>,
           wallLeft,
         )}
-      {name === 'night' && <LampHitAreas onLampClick={onLampClick} />}
-    </group>
-  )
-}
-
-/**
- * Invisible click targets around the three colour-changing heads, so the
- * pointer only has to test a few simple shapes rather than the whole room.
- */
-function LampHitAreas({ onLampClick }: { onLampClick: (c: LampClick) => void }) {
-  const click = (id: LampId) => (e: ThreeEvent<MouseEvent>) => {
-    if (e.delta > 6) return // that was a drag to orbit
-    e.stopPropagation()
-    onLampClick({ id, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY })
-  }
-  const hover = {
-    onPointerOver: (e: ThreeEvent<PointerEvent>) => {
-      e.stopPropagation()
-      document.body.style.cursor = 'pointer'
-    },
-    onPointerOut: () => {
-      document.body.style.cursor = ''
-    },
-  }
-  return (
-    <group name="LampHitAreas">
-      <mesh position={[LAMP_POS.floorUp.x, 1.82, LAMP_POS.floorUp.z]} onClick={click('floorUp')} {...hover}>
-        <cylinderGeometry args={[0.3, 0.2, 0.22, 10]} />
-        <meshBasicMaterial visible={false} />
-      </mesh>
-      <mesh position={[LAMP_POS.floorReading.x, 1.56, LAMP_POS.floorReading.z]} onClick={click('floorReading')} {...hover}>
-        <sphereGeometry args={[0.22, 10, 8]} />
-        <meshBasicMaterial visible={false} />
-      </mesh>
-      <mesh position={[-0.085, 0.98, -2.031]} onClick={click('green')} {...hover}>
-        <cylinderGeometry args={[0.17, 0.17, 0.52, 10]} />
-        <meshBasicMaterial visible={false} />
-      </mesh>
     </group>
   )
 }

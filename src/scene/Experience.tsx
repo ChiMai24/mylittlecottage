@@ -1,8 +1,8 @@
 import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import type { PerspectiveCamera, Vector3 } from 'three'
+import { Vector3, type PerspectiveCamera } from 'three'
 import { surfaceY } from '../meadow/terrainGrid'
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import type { QualitySettings } from '../config/quality'
 import { Meadow } from '../meadow/Meadow'
 import { MoodDriver } from '../mood/MoodDriver'
@@ -10,12 +10,24 @@ import { mood, setMood } from '../mood/store'
 import { FairyLights } from './FairyLights'
 import { KeyboardMove } from './KeyboardMove'
 import { Lighting } from './Lighting'
-import { NightLights, type LampClick } from './NightLights'
+import { Interactions } from './Interactions'
+import { NightLights } from './NightLights'
 import { PostFX } from './PostFX'
 import { Room } from './Room'
+import { ChimneySmoke } from './ChimneySmoke'
 import { Cutaway } from './Cutaway'
 import { DoorFlyIn } from './DoorFlyIn'
 import { roomUniforms } from './roomMaterials'
+import { markSceneReady } from '../ui/sceneReady'
+
+/** Inside the room's Suspense: once it has drawn a few frames, the loading screen may fade. */
+function SceneReady() {
+  const frames = useRef(0)
+  useFrame(() => {
+    if (++frames.current === 4) markSceneReady()
+  })
+  return null
+}
 
 /** Dev only: exposes the camera, controls, renderer and scene as window.__chi for debugging views. */
 function DevHandle() {
@@ -35,11 +47,21 @@ function DevHandle() {
  * pulls back (keeping depth precision for the far mountains). Zooming toward
  * the cursor moves the orbit point, so it's kept above the floor and near the room.
  * The camera may tilt up to LOOK_UP above horizontal, but never so far that it
- * would sink below the room floor or the meadow.
+ * would sink below the room floor or the meadow. Up close it also stays on the
+ * room's open side, never behind the back wall (see BACK_WALL_GUARD).
  */
 const LOOK_UP = Math.PI / 6 // 30°
 const MAX_POLAR = Math.PI / 2 + LOOK_UP
 const EYE_CLEARANCE = 0.12 // metres the camera keeps above the ground
+/**
+ * Close up, the camera stays on the room's open side, never behind the back
+ * wall: past the wall's plane (z < -2.1) it must keep `distance` metres from
+ * the room centre, a rule that eases in over the first `ease` metres behind
+ * the wall, so swinging round the back pushes the camera gently outward
+ * instead of jumping. From farther away the back of the cottage is free to see.
+ */
+const BACK_WALL_GUARD = { z: -2.1, ease: 1.5, distance: 6 }
+const ROOM_CENTRE = new Vector3(0, 1.5, 0)
 
 /** Height of whatever the camera would stand over: the room floor or the meadow. */
 function groundY(x: number, z: number) {
@@ -48,9 +70,16 @@ function groundY(x: number, z: number) {
 }
 
 function CameraComfort() {
-  const controls = useThree((s) => s.controls) as unknown as { target: Vector3; maxPolarAngle: number } | null
+  const controls = useThree((s) => s.controls) as unknown as { target: Vector3; maxPolarAngle: number; enabled: boolean } | null
   useFrame(({ camera }) => {
     if (!controls) return
+    if (controls.enabled && camera.position.z < BACK_WALL_GUARD.z) {
+      const g = BACK_WALL_GUARD
+      const away = camera.position.clone().sub(ROOM_CENTRE)
+      const t = Math.min(1, (g.z - camera.position.z) / g.ease)
+      const need = g.distance * t * t * (3 - 2 * t)
+      if (away.length() < need) camera.position.copy(ROOM_CENTRE).addScaledVector(away.normalize(), need)
+    }
     const t = controls.target
     t.y = Math.min(Math.max(t.y, 0.05), 8)
     const r = Math.hypot(t.x, t.z)
@@ -74,7 +103,7 @@ function CameraComfort() {
 }
 
 /** Everything inside the <Canvas>. Phase 3 replaces the basic orbit camera. */
-export function Experience({ quality, onLampClick }: { quality: QualitySettings; onLampClick: (c: LampClick) => void }) {
+export function Experience({ quality, onLampClick }: { quality: QualitySettings; onLampClick: () => void }) {
   return (
     <>
       <color attach="background" args={['#dcebef']} />
@@ -84,10 +113,13 @@ export function Experience({ quality, onLampClick }: { quality: QualitySettings;
       <Meadow quality={quality} />
       <Suspense fallback={null}>
         <Room shadows={quality.shadows} />
-        <NightLights shadows={quality.shadows} onLampClick={onLampClick} />
+        <NightLights shadows={quality.shadows} />
         <FairyLights />
         <Cutaway shadows={quality.shadows} />
         <DoorFlyIn />
+        <ChimneySmoke />
+        <SceneReady />
+        <Interactions onLampClick={onLampClick} />
       </Suspense>
       <OrbitControls
         makeDefault

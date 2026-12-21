@@ -6,7 +6,12 @@
     <title>Chi's Room</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- shown until the app's own loading screen takes over (React replaces it) -->
+      <div style="position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#cfe6f4,#e6f1e4 70%,#d4e9c4);font-family:'Nunito','Segoe UI',system-ui,sans-serif;color:#5b6b4a;font-weight:700">
+        Growing the meadow…
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

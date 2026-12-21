@@ -51,6 +51,8 @@ export type MoodParams = {
   fairy: number
   screens: number
   bloom: number
+  /** Chimney smoke, 0..1 (evening and night). */
+  smoke: number
   /** Extra soft light inside the room only (colour × strength); brightens the daytime room. */
   indoorFill: Color
   /** Scales the room's own soft light (baked or live sky light) indoors; 1 = as baked. */
@@ -87,6 +89,7 @@ export const MOODS: Record<MoodName, MoodParams> = {
     fairy: 0,
     screens: 0.35,
     bloom: 0.3,
+    smoke: 0,
     indoorFill: c('#fff2e2').multiplyScalar(2.7),
     indoorGain: 1.17,
   },
@@ -116,6 +119,7 @@ export const MOODS: Record<MoodName, MoodParams> = {
     fairy: 0.4,
     screens: 0.6,
     bloom: 0.45,
+    smoke: 0.6,
     indoorFill: c('#ffdcbc').multiplyScalar(1.15), // warm, so the room keeps its golden-hour glow
     indoorGain: 1,
   },
@@ -145,8 +149,9 @@ export const MOODS: Record<MoodName, MoodParams> = {
     fairy: 1,
     screens: 1,
     bloom: 0.85,
-    indoorFill: c('#d9d6f2').multiplyScalar(0.3), // dim, soft lavender: corners stay readable, lamps still lead
-    indoorGain: 1,
+    smoke: 0.85,
+    indoorFill: c('#d9d6f2').multiplyScalar(0.345), // dim, soft lavender: corners stay readable, lamps still lead
+    indoorGain: 1.15,
   },
 }
 

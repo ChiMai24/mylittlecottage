@@ -1,11 +1,13 @@
-import { Loader } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NeutralToneMapping } from 'three'
 import { initialQuality, QUALITY, saveQuality, type QualityLevel } from './config/quality'
 import { Experience } from './scene/Experience'
 import { useMoodName } from './mood/store'
+import { closePanel, useInteraction } from './interaction/store'
 import { LampColourButton } from './ui/ColourWheel'
+import { InfoPanel } from './ui/InfoPanel'
+import { LoadingScreen } from './ui/LoadingScreen'
 import { TimeOfDay } from './ui/TimeOfDay'
 
 export function App() {
@@ -13,6 +15,15 @@ export function App() {
   const quality = QUALITY[level]
   const [wheelOpen, setWheelOpen] = useState(false)
   const moodName = useMoodName()
+  const { open: panel } = useInteraction()
+  // one pop-up at a time: an object's panel closes the lamp wheel and vice versa
+  useEffect(() => {
+    if (panel) setWheelOpen(false)
+  }, [panel])
+  const toggleWheel = (open: boolean) => {
+    if (open) closePanel()
+    setWheelOpen(open)
+  }
 
   const toggle = () => {
     const next = level === 'high' ? 'low' : 'high'
@@ -28,22 +39,17 @@ export function App() {
         gl={{ antialias: true, toneMapping: NeutralToneMapping }}
         camera={{ position: [6, 2.6, 13], fov: 40, near: 0.1, far: 2000 }}
       >
-        <Experience quality={quality} onLampClick={() => setWheelOpen(true)} />
+        <Experience quality={quality} onLampClick={() => toggleWheel(true)} />
       </Canvas>
-      {moodName === 'night' && <LampColourButton open={wheelOpen} onToggle={setWheelOpen} />}
+      {moodName === 'night' && <LampColourButton open={wheelOpen} onToggle={toggleWheel} />}
+      <InfoPanel />
       <div className="hud">
         <TimeOfDay />
         <button className="hud-button" onClick={toggle} title="Lower settings for slower devices">
           Graphics: {level === 'high' ? 'High' : 'Low'}
         </button>
       </div>
-      <Loader
-        containerStyles={{ background: '#dcebef' }}
-        barStyles={{ background: '#e98fb8', height: 6, borderRadius: 3 }}
-        innerStyles={{ background: '#ffffff', width: 220, height: 6, borderRadius: 3 }}
-        dataStyles={{ color: '#5b6b4a', fontFamily: 'inherit', fontSize: 14 }}
-        dataInterpolation={(p) => `Growing the meadow… ${p.toFixed(0)}%`}
-      />
+      <LoadingScreen />
     </>
   )
 }
