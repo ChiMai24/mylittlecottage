@@ -1,0 +1,7 @@
+node_modules/
+dist/
+source-models/
+*.zip
+*.docx
+.DS_Store
+*.local
