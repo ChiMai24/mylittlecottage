@@ -7,6 +7,7 @@ import { Meadow } from '../meadow/Meadow'
 import { MoodDriver } from '../mood/MoodDriver'
 import { mood, setMood } from '../mood/store'
 import { FairyLights } from './FairyLights'
+import { KeyboardMove } from './KeyboardMove'
 import { Lighting } from './Lighting'
 import { NightLights, type LampClick } from './NightLights'
 import { PostFX } from './PostFX'
@@ -79,6 +80,7 @@ export function Experience({ quality, onLampClick }: { quality: QualitySettings;
       />
       {quality.postFX && <PostFX />}
       <CameraComfort />
+      <KeyboardMove />
       <DevHandle />
     </>
   )

@@ -6,23 +6,35 @@
 
 import { createPortal, useFrame, useThree } from '@react-three/fiber'
 import { Fragment, useMemo, useState } from 'react'
-import { Color, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, Object3D, PointLight, Vector3 } from 'three'
+import { Color, DoubleSide, IcosahedronGeometry, Raycaster, InstancedMesh, Mesh, MeshBasicMaterial, Object3D, PointLight, Vector3 } from 'three'
 import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js'
 import { mulberry32 } from '../meadow/noise'
 import { mood } from '../mood/store'
 
 const BULB = new Color('#ffd98c') // dim warm yellow-white
 
-type Strand = { mesh?: string; parent: string | null; count: number; spacing: number; points?: Vector3[] }
+type Strand = {
+  mesh?: string
+  parent: string | null
+  count: number
+  spacing: number
+  points?: Vector3[]
+  /** Push each point along +X onto this mesh's surface (so bulbs sit on it, not in front of it). */
+  snapTo?: string
+}
 
-/** The bookshelf's outer front frame: x ≈ 1.009, z 1.165–2.027, y 0–1.8 (scene-manifest.json). */
+/**
+ * Guide points in front of the bookshelf's front frame: up both side posts
+ * (z ≈ 1.20–1.25 and 1.985–2.005) and along the top rail (y ≈ 1.72). The scan
+ * mesh is uneven, so each one is snapped onto the frame when built.
+ */
 function bookshelfFrame(): Vector3[] {
-  const x = 0.998
+  const x = 0.9
   const pts: Vector3[] = []
-  for (let y = 0.12; y <= 1.76; y += 0.13) {
-    pts.push(new Vector3(x, y, 1.185), new Vector3(x, y, 2.007))
+  for (let y = 0.12; y <= 1.66; y += 0.13) {
+    pts.push(new Vector3(x, y, 1.225), new Vector3(x, y, 1.995))
   }
-  for (let z = 1.3; z <= 1.9; z += 0.13) pts.push(new Vector3(x, 1.78, z))
+  for (let z = 1.31; z <= 1.92; z += 0.12) pts.push(new Vector3(x, 1.72, z))
   return pts
 }
 
@@ -31,7 +43,7 @@ const STRANDS: Strand[] = [
   { mesh: 'RoseGarlandCorner_Mesh', parent: null, count: 22, spacing: 0.08 },
   { mesh: 'IvyVine', parent: 'Wall_Right', count: 30, spacing: 0.1 },
   { mesh: 'FairyLights_Mesh', parent: 'Wall_Left', count: 18, spacing: 0.08 },
-  { parent: null, count: 0, spacing: 0, points: bookshelfFrame() },
+  { parent: null, count: 0, spacing: 0, points: bookshelfFrame(), snapTo: 'Bookshelf_Mesh' },
 ]
 
 /** Spread-out points on a mesh's surface, in world space. */
@@ -52,13 +64,55 @@ function samplePoints(mesh: Mesh, count: number, spacing: number, seed: number) 
   return out
 }
 
+const BULB_RADIUS = 0.011
+const ALONG_X = new Vector3(1, 0, 0)
+
+/** The frame's front is at x ≈ 1.04–1.13; deeper hits are the shelf's back panel. */
+const FRAME_DEEPEST_X = 1.15
+/** Nearby spots to try when the ray slips through a gap in the scan mesh (metres). */
+const NUDGES = [0, 0.01, -0.01, 0.02, -0.02, 0.03, -0.03, 0.045, -0.045]
+
+/**
+ * Moves each point along +X until it rests on the mesh's front surface. If the
+ * ray slips through a gap or reaches the back panel, nearby spots (up to 4.5 cm
+ * away in y and z) are tried; points with no good spot are dropped.
+ */
+function snapOnto(points: Vector3[], mesh: Mesh) {
+  mesh.updateWorldMatrix(true, false)
+  const ray = new Raycaster()
+  ray.far = 1
+  // scan-style meshes don't always wind their faces outward: let the rays hit either side
+  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+  const sides = materials.map((m) => m.side)
+  materials.forEach((m) => (m.side = DoubleSide))
+  const out: Vector3[] = []
+  const from = new Vector3()
+  for (const p of points) {
+    let found: Vector3 | null = null
+    search: for (const dy of NUDGES) {
+      for (const dz of NUDGES) {
+        ray.set(from.set(p.x, p.y + dy, p.z + dz), ALONG_X)
+        const hit = ray.intersectObject(mesh, false)[0]
+        if (hit && hit.point.x <= FRAME_DEEPEST_X) {
+          found = hit.point
+          break search
+        }
+      }
+    }
+    // bulb centre just off the surface, so it reads as resting against the wood
+    if (found) out.push(found.clone().addScaledVector(ALONG_X, -BULB_RADIUS * 0.6))
+  }
+  materials.forEach((m, i) => (m.side = sides[i]))
+  return out
+}
+
 type Built = { mesh: InstancedMesh; parent: Object3D; phases: Float32Array }
 
 export function FairyLights() {
   const scene = useThree((s) => s.scene)
   const [built, setBuilt] = useState<Built[] | null>(null)
   const material = useMemo(() => new MeshBasicMaterial({ toneMapped: false }), [])
-  const geometry = useMemo(() => new IcosahedronGeometry(0.011, 0), [])
+  const geometry = useMemo(() => new IcosahedronGeometry(BULB_RADIUS, 0), [])
 
   // build once the room is in the scene
   useFrame(() => {
@@ -73,6 +127,10 @@ export function FairyLights() {
         const m = scene.getObjectByName(s.mesh) as Mesh | undefined
         if (!m?.isMesh) return
         pts = samplePoints(m, s.count, s.spacing, 100 + k)
+      }
+      if (pts && s.snapTo) {
+        const target = scene.getObjectByName(s.snapTo) as Mesh | undefined
+        pts = target?.isMesh ? snapOnto(pts, target) : []
       }
       if (!pts?.length) return
       parent.updateWorldMatrix(true, false)
