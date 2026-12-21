@@ -7,6 +7,20 @@ import { Vector3 } from 'three'
 
 export type Clip = 'idle' | 'walk' | 'run' | 'talk' | 'gesture' | 'sit_chair' | 'sit_to_stand' | 'sit_floor'
 
+/**
+ * The actions the plan asks for, mapped to the clips she has. Stand-ins chosen
+ * by Chi until the real clips exist: `think` is idle, `point` adds nothing (she
+ * keeps talking), `read` sits cross-legged, `wave` is the hand-on-hip gesture.
+ * Ask for actions, not clips, so a new clip only means changing this table.
+ */
+export const ACTION_CLIP = {
+  think: 'idle',
+  point: null,
+  read: 'sit_floor',
+  wave: 'gesture',
+} as const satisfies Record<string, Clip | null>
+export type Action = keyof typeof ACTION_CLIP
+
 export type Bubble = { text: string; until: number } | null
 
 type State = {
@@ -42,9 +56,18 @@ export function walkTo(x: number, z: number, quiet = false) {
   return id
 }
 export const stopWalking = () => set({ target: null })
-export const say = (text: string, seconds = 3.5) => set({ bubble: { text, until: performance.now() + seconds * 1000 } })
+/** Long enough to read: about 15 characters a second, plus a moment. */
+export const readingSeconds = (text: string, min = 3) => Math.max(min, text.length / 15 + 1.5)
+/** Show a speech bubble; by default for as long as it takes to read. */
+export const say = (text: string, seconds = readingSeconds(text)) =>
+  set({ bubble: { text, until: performance.now() + seconds * 1000 } })
 export const clearBubble = () => set({ bubble: null })
 export const holdClip = (clip: Clip | null) => set({ hold: clip })
+/** Hold an action's clip while she stands; an action with no clip leaves the current one. */
+export function holdAction(action: Action) {
+  const clip = ACTION_CLIP[action]
+  if (clip) holdClip(clip)
+}
 export const setThinking = (thinking: boolean) => set({ thinking })
 export const faceTowards = (x: number, z: number) => set({ faceTo: { x, z } })
 export const markArrived = (id: number) => set({ target: null, arrived: id })

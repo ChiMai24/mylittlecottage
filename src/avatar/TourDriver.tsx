@@ -8,7 +8,7 @@ import { useRef } from 'react'
 import { Vector3, type PerspectiveCamera } from 'three'
 import { tourLines } from '../content/lines'
 import { followCamera, frameView, glideCamera, holdControls } from '../interaction/cameraGlide'
-import { avatarPose, avatarState, clearBubble, faceTowards, holdClip, say, stopWalking, walkTo } from './store'
+import { avatarPose, avatarState, clearBubble, faceTowards, holdClip, readingSeconds, say, stopWalking, walkTo } from './store'
 import { endTour, setTourPhase, TOUR_STOPS, tourState } from './tour'
 
 const LINE_SECONDS = 600 // a tour line stays up until Next
@@ -104,7 +104,7 @@ export function TourDriver() {
       const { toPos, toTarget } = frameView(her, dir, 2.4, camera, false)
       glideCamera(toPos, toTarget, 1.4, () => endTour())
       faceTowards(toPos.x, toPos.z)
-      say(tourLines('end')[0], 6)
+      say(tourLines('end')[0], readingSeconds(tourLines('end')[0], 6))
       holdClip('talk')
       setTimeout(() => holdClip(null), 2000)
     }

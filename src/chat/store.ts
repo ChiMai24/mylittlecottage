@@ -4,7 +4,7 @@
 // reply streams she plays `talk`.
 
 import { useSyncExternalStore } from 'react'
-import { holdClip, setThinking } from '../avatar/store'
+import { holdAction, holdClip, setThinking } from '../avatar/store'
 
 export type ChatMessage = { role: 'user' | 'model'; text: string }
 
@@ -48,6 +48,7 @@ export async function sendMessage(text: string) {
   const history = [...state.messages, { role: 'user' as const, text: clean }]
   set({ messages: [...history, { role: 'model', text: '' }], busy: true, error: null })
   setThinking(true)
+  holdAction('think')
   let reply = ''
   try {
     const res = await fetch('/api/chat', {

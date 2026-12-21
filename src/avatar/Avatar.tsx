@@ -150,7 +150,7 @@ export function Avatar() {
       play('gesture', true)
       nav.current.mode = 'gesture'
       nav.current.gestureUntil = performance.now() + 3200
-      say(tourLines('greeting')[0], 4)
+      say(tourLines('greeting')[0])
     }, 1400)
     return () => clearTimeout(t)
   }, [sceneReady]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -276,7 +276,7 @@ export function Avatar() {
     play('gesture', true)
     n.mode = 'gesture'
     n.gestureUntil = performance.now() + 3000
-    say(ARRIVAL_BUBBLES[Math.floor(Math.random() * ARRIVAL_BUBBLES.length)], 3)
+    say(ARRIVAL_BUBBLES[Math.floor(Math.random() * ARRIVAL_BUBBLES.length)])
   }
 
   const hovered = hoveredThing?.interaction.id === 'avatar'

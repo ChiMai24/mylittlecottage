@@ -507,7 +507,7 @@ canvas {
 /* ---- avatar speech bubble ---- */
 .speech-bubble {
   position: relative;
-  max-width: 220px;
+  max-width: 270px;
   width: max-content;
   padding: 7px 12px;
   border-radius: 14px;
