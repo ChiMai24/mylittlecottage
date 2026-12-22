@@ -28,12 +28,16 @@ import {
   MeshBasicMaterial,
   Vector2,
   Vector3,
+  type Intersection,
   type MeshStandardMaterial,
   type PerspectiveCamera,
+  type SkinnedMesh,
 } from 'three'
+import { bodyHit } from '../avatar/bodyHit'
 import { avatarGroundY } from '../avatar/ground'
 import { clampTarget } from '../avatar/navigation'
-import { avatarPose, stopWalking, walkTo } from '../avatar/store'
+import { avatarPose, avatarState, clearBubble, stopWalking, walkTo } from '../avatar/store'
+import { SIT_OFFSET } from '../avatar/Avatar'
 import { tourActive } from '../avatar/tour'
 import { openChat } from '../chat/store'
 import { INTERACTIONS, isClickable, type Interaction } from '../config/interactions'
@@ -43,6 +47,8 @@ import { mood } from '../mood/store'
 
 /** Meshes that block picking: walls, the cottage's outside and the roof. */
 const OCCLUDERS = /^(Wall_(Back|Left|Right|Front)_(Body|Stone)|Roof_(Tiles|Soffit)|Floor_Marble)$/
+/** When Chi's click cylinder is narrower than this on screen (px), anywhere on it counts: she's small and hard to hit. */
+const SMALL_ON_SCREEN = 45
 const PULSE_SECONDS = 0.3
 const PULSE_SCALE = 0.08
 /** A tap or click moves the pointer less than this (px); more is a drag to orbit. */
@@ -204,6 +210,25 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
     ringLife.current = 1
   }
 
+  /**
+   * Is the pointer really on her? `AvatarHit` is a roomy cylinder round her, so
+   * test her body in its current pose, and that no furniture is in front of it.
+   */
+  const onAvatar = (h: Intersection) => {
+    const halfFov = ((camera.fov * Math.PI) / 180) / 2
+    const width = (1.1 * gl.domElement.clientHeight) / (2 * Math.tan(halfFov) * h.distance)
+    if (width < SMALL_ON_SCREEN) return true
+    const body = bodyHit(tools.ray.ray, h.object.userData.body as SkinnedMesh)
+    if (body === null) return false
+    const furniture = scene.getObjectByName('Furniture')
+    if (!furniture) return true
+    const far = tools.ray.far
+    tools.ray.far = body
+    const blocked = tools.ray.intersectObject(furniture, true).length > 0
+    tools.ray.far = far
+    return !blocked
+  }
+
   /** What's under the pointer: the nearest clickable mesh not hidden behind a wall. */
   const pick = (clientX: number, clientY: number): Picked | null => {
     const l = lookup.current
@@ -215,6 +240,7 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
       if (!shown(mesh)) continue
       if (l.occluders.has(mesh)) return null
       const it = l.owner.get(mesh)!
+      if (it.id === 'avatar' && !onAvatar(h)) continue
       if (it.nightOnly && mood.name !== 'night') continue
       const item = it.item ? it.item(mesh.name) : null
       const meshes = [...l.owner.entries()]
@@ -272,11 +298,15 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
       // stop her, glide round to face her (she sits left of the chat panel), open the chat
       stopWalking()
       closePanel()
-      const her = avatarPose.position.clone().setY(avatarPose.position.y + 1.05)
+      clearBubble()
       const dir = new Vector3(Math.sin(avatarPose.heading), 0, Math.cos(avatarPose.heading))
+      const seated = avatarState().seat
+      const her = avatarPose.position.clone()
+      her.y += seated ? 0.85 : 1.05
+      if (seated) her.add(new Vector3(SIT_OFFSET.x, 0, SIT_OFFSET.z).applyAxisAngle(camera.up, avatarPose.heading))
       // face her from the camera's side when she's turned away
       const toCam = new Vector3().subVectors(camera.position, her).setY(0).normalize()
-      if (dir.dot(toCam) < 0.2) dir.copy(toCam)
+      if (!seated && dir.dot(toCam) < 0.2) dir.copy(toCam)
       dir.setY(0.12)
       const { toPos, toTarget } = frameView(her, dir, 2.1, camera)
       glideCamera(toPos, toTarget)
@@ -380,7 +410,9 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
   useEffect(() => () => setOverlay(null), []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useFrame((_, dt) => {
-    if (!lookup.current || (lookup.current.partial && Math.random() < 0.05)) lookup.current = build() ?? lookup.current
+    // an avatar target that has left the scene (she was reloaded) would still catch clicks where it last stood
+    const stale = lookup.current?.pickables.some((m) => m.name === 'AvatarHit' && !m.parent)
+    if (!lookup.current || stale || (lookup.current.partial && Math.random() < 0.05)) lookup.current = build() ?? lookup.current
 
     // hover
     const p = pointer.current

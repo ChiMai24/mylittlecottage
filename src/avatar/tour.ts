@@ -1,31 +1,45 @@
 // The guided tour's state, shared by the tour controls (UI) and TourDriver
-// (scene). Stops: where she stands (clear floor, checked against the furniture)
-// and the point she turns to and the camera frames. Her lines come from
-// content/tour.md.
+// (scene). Every view is one Chi framed herself: where the camera stands, what
+// it looks at, and where she stands, facing the camera (clear floor, checked
+// against the furniture). Two stops can share a view: she just goes on talking.
+// Her lines come from content/tour.md, one bubble at a time.
 
 import { useSyncExternalStore } from 'react'
-import { TOUR_STOP_IDS, tourLines, type TourStopId } from '../content/lines'
+import { TOUR_STOP_IDS, type TourStopId } from '../content/lines'
+import { nextLine } from './store'
 
-/** `view`: the camera's direction from the stop, where the automatic three-quarter view is blocked. */
-export type TourStop = { id: TourStopId; title: string; stand: [number, number]; look: [number, number, number]; view?: [number, number, number] }
+type P3 = [number, number, number]
+export type TourView = {
+  camera: P3
+  look: P3
+  /** Where she stands (x, z). */
+  stand: [number, number]
+  /** Seen from out in front, through the lowered front wall. Every other view is inside the room. */
+  fromFront?: boolean
+}
+export type TourStop = { id: TourStopId; title: string; view: TourView }
+
+const WIDE: TourView = { camera: [0.07, 1.62, 4.2], look: [-0.02, 1.03, 0.04], stand: [0.03, 0], fromFront: true }
+const BED: TourView = { camera: [1.06, 1.11, 0.22], look: [-0.46, 1.09, -1.51], stand: [-0.03, -1.7] }
+const DESK: TourView = { camera: [-0.95, 1.13, -0.05], look: [0.61, 1.0, -1.6], stand: [0.07, -1.68] }
+const BEANBAG: TourView = { camera: [-0.2, 1.25, 2.15], look: [0.47, 0.86, 0.09], stand: [-0.06, 0.34] }
+const BOOKSHELF: TourView = { camera: [-0.9, 1.21, 1.92], look: [0.9, 1.07, 1.05], stand: [0.6, 1.01] }
 
 export const TOUR_STOPS: TourStop[] = [
-  { id: 'window', title: 'The window', stand: [0.0, -1.2], look: [0.41, 1.6, -2.25] },
-  { id: 'bed', title: 'Bed and lion', stand: [0.02, -0.95], look: [-0.59, 0.75, -1.83] },
-  // seen from the front-left: from the right, the floor lamp hides the desk
-  { id: 'desk', title: 'The desk', stand: [0.15, -0.9], look: [1.2, 0.95, -1.55], view: [-0.55, 0.6, 1] },
-  // the shelves face into the room (-x): look at them from the room side
-  { id: 'bookshelf', title: 'The bookshelf', stand: [0.45, 1.55], look: [1.17, 1.0, 1.6], view: [-1, 0.5, 0.35] },
-  // from the right: a camera on the left would lower the left wall, postcards and all
-  { id: 'postcards', title: 'The postcards', stand: [0.0, -0.4], look: [-1.35, 1.42, -0.78], view: [1, 0.55, 0.45] },
-  { id: 'beanbag', title: 'The bean bag', stand: [0.05, 0.25], look: [0.88, 0.45, 0.12] },
+  { id: 'introduction', title: 'My room', view: WIDE },
+  { id: 'bed', title: 'Bed and lion', view: BED },
+  { id: 'postcards', title: 'The postcards', view: BED },
+  { id: 'desk', title: 'The desk', view: DESK },
+  { id: 'beanbag', title: 'The bean bag', view: BEANBAG },
+  { id: 'bookshelf', title: 'The bookshelf', view: BOOKSHELF }, // and the goodbye
 ]
 if (TOUR_STOPS.map((s) => s.id).join() !== TOUR_STOP_IDS.join()) console.warn('tour stops and content/tour.md headings differ')
 
-export type TourPhase = 'walking' | 'talking' | 'ending'
-type State = { active: boolean; stop: number; line: number; phase: TourPhase }
+/** `entering`: walking in through the front door, the camera flying in after her. */
+export type TourPhase = 'entering' | 'walking' | 'talking' | 'ending'
+type State = { active: boolean; stop: number; phase: TourPhase }
 
-let state: State = { active: false, stop: 0, line: 0, phase: 'walking' }
+let state: State = { active: false, stop: 0, phase: 'walking' }
 const listeners = new Set<() => void>()
 const set = (patch: Partial<State>) => {
   state = { ...state, ...patch }
@@ -34,16 +48,14 @@ const set = (patch: Partial<State>) => {
 
 export const tourState = () => state
 export const tourActive = () => state.active
-export const startTour = () => set({ active: true, stop: 0, line: 0, phase: 'walking' })
+export const startTour = () => set({ active: true, stop: 0, phase: 'entering' })
 export const endTour = () => set({ active: false })
 export const setTourPhase = (phase: TourPhase) => set({ phase })
 
-/** Next line at this stop, or on to the next stop, or the goodbye. */
+/** Her next line if she has more to say here, or on to the next stop, or the goodbye. */
 export function nextStep() {
-  if (!state.active || state.phase !== 'talking') return
-  const lines = tourLines(TOUR_STOPS[state.stop].id)
-  if (state.line + 1 < lines.length) set({ line: state.line + 1 })
-  else if (state.stop + 1 < TOUR_STOPS.length) set({ stop: state.stop + 1, line: 0, phase: 'walking' })
+  if (!state.active || state.phase !== 'talking' || nextLine()) return
+  if (state.stop + 1 < TOUR_STOPS.length) set({ stop: state.stop + 1, phase: 'walking' })
   else set({ phase: 'ending' })
 }
 

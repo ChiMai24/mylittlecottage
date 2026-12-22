@@ -3,7 +3,7 @@
 // terrain colours so distant slopes still look full of flowers.
 
 import { Color } from 'three'
-import { inFootprint, pathMask, pondSdf } from './field'
+import { inFootprint, pathMask, POND_CHAIR, pondSdf } from './field'
 import { mulberry32 } from './noise'
 
 export const FLOWER_COLOURS = {
@@ -89,6 +89,7 @@ export function driftWeight(d: Drift, x: number, z: number) {
 export function canGrow(x: number, z: number) {
   if (inFootprint(x, z, 0.08)) return false
   if (pondSdf(x, z) < 0.15) return false
+  if (Math.hypot(x - POND_CHAIR.x, z - POND_CHAIR.z - 0.15) < 0.55) return false // trodden down round the chair
   if (pathMask(x, z) > 0.35) return false
   return true
 }

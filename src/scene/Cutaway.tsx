@@ -54,6 +54,15 @@ const PARTS: Pick<Part, 'name' | 'side'>[] = [
 
 const ease = (t: number) => t * t * (3 - 2 * t)
 
+let wallsHeld: 'all' | 'sides' | null = null
+/**
+ * Keep walls up whatever the camera does (the tour); the roof still lifts away.
+ * `sides` leaves the front wall to the usual rule, for the view in from the front.
+ */
+export const holdWallsUp = (which: 'all' | 'sides' | null) => {
+  wallsHeld = which
+}
+
 /** The roof fades by dithering (alpha hash), so it stays in the opaque pass and never sorts wrongly. */
 function fadeMaterials(node: Object3D) {
   const set = new Set<MeshStandardMaterial>()
@@ -94,7 +103,8 @@ export function Cutaway({ shadows }: { shadows: boolean }) {
       // the material patch may swap the roof's materials (when lightmaps arrive); keep fading the current ones
       if (p.fade && p.t > 0 && p.t < 1) p.fade = fadeMaterials(p.node)
 
-      if (!p.side) p.hidden = open.current
+      if (p.side ? wallsHeld : p.name === 'Wall_Front' && wallsHeld === 'all') p.hidden = false
+      else if (!p.side) p.hidden = open.current
       else {
         const x = camera.position.x * p.side // positive on this wall's side
         if (!p.hidden && open.current && x > SIDE_HIDE_X) p.hidden = true

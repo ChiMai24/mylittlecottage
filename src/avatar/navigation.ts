@@ -4,7 +4,7 @@
 //   stands on the floor (its box starts below 10 cm and rises above it, so not
 //   the rugs) is blocked, grown by the avatar's radius.
 // - Outside: a 25 cm grid over the meadow within about 31 m of the room, with
-//   the cottage and the pond blocked.
+//   the cottage, the pond and the chair beside it blocked.
 // - The fake door joins them: the clothing rack stands right behind it inside,
 //   so she can't walk through. Like the door of Howl's castle, it's magic: she
 //   walks up to it, vanishes, and steps out on the free floor just inside (and
@@ -14,7 +14,7 @@
 // there's a clear line, so she walks in a few smooth legs, not a staircase.
 
 import { Box3, type Object3D } from 'three'
-import { pondSdf } from '../meadow/field'
+import { POND_CHAIR, pondSdf } from '../meadow/field'
 import { COTTAGE, ROOM, insideRoom } from './ground'
 
 /** The avatar's body radius for clearances (m). */
@@ -240,6 +240,7 @@ export function buildNavigation(furniture: Object3D) {
     (x, z) =>
       Math.hypot(x, z) > OUTSIDE_HALF - 0.5 ||
       (Math.abs(x) < COTTAGE.x + RADIUS && z > COTTAGE.zBack - RADIUS && z < COTTAGE.zFront + RADIUS) ||
+      Math.hypot(x - POND_CHAIR.x, z - POND_CHAIR.z) < 0.3 ||
       pondSdf(x, z) < RADIUS + 0.15,
   )
 }

@@ -66,7 +66,8 @@ export function App() {
         shadows="percentage"
         dpr={quality.dpr}
         gl={{ antialias: true, toneMapping: NeutralToneMapping }}
-        camera={{ position: [6, 2.6, 13], fov: 40, near: 0.1, far: 2000 }}
+        // from the front-left: the cottage in the middle, Chi at its front door
+        camera={{ position: [-8.6, 3.0, 10.2], fov: 40, near: 0.1, far: 2000 }}
       >
         <Experience quality={quality} onLampClick={() => toggleWheel(true)} />
       </Canvas>

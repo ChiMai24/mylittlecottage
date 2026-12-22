@@ -1,25 +1,34 @@
 // Chi's avatar: loads public/models/avatar.glb (built by scripts/build-avatar.mjs),
 // stands her on the ground, walks or runs her along paths from navigation.ts,
-// and blends her clips: idle, walk, run, a gesture on arriving, talk for chat.
+// and blends her clips: idle, walk, run, talk for chat, sitting on a chair.
+// When she stops she turns straight to the camera.
 //
 // She casts no real-time shadow (the sun's shadow map is static); a soft
-// round shadow under her feet stands in. An invisible capsule (`AvatarHit`)
-// is her click target for chat. Her speech bubble floats above her head.
+// round shadow under her feet stands in. An invisible cylinder (`AvatarHit`)
+// is the quick first test for clicks on her; Interactions.tsx then checks her
+// actual body (`userData.body`). Her speech bubble floats above her head.
 
 import { Html, useGLTF } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import {
   AnimationMixer,
+  AnimationUtils,
   CanvasTexture,
-  CapsuleGeometry,
+  CylinderGeometry,
   LoopOnce,
+  LoopPingPong,
   LoopRepeat,
   Mesh,
   MeshBasicMaterial,
+  Sphere,
+  Vector3,
   type AnimationAction,
+  type Camera,
   type Group,
   type Material,
+  type Object3D,
+  type SkinnedMesh,
 } from 'three'
 import { ARRIVAL_BUBBLES, tourLines } from '../content/lines'
 import { useInteraction } from '../interaction/store'
@@ -27,7 +36,7 @@ import { patchRoomMaterial } from '../scene/roomMaterials'
 import { useSceneReady } from '../ui/sceneReady'
 import { avatarGroundY, insideRoom } from './ground'
 import { buildNavigation, navigationReady, route, type Waypoint } from './navigation'
-import { avatarPose, avatarState, clearBubble, markArrived, say, useAvatar, type Clip } from './store'
+import { avatarPose, avatarState, clearBubble, markArrived, nextLine, say, sayLines, useAvatar, type Clip } from './store'
 
 export const AVATAR_URL = '/models/avatar.glb'
 const HEIGHT = 1.5 // Chi asked for 1.50 m (the plan said 1.67 m)
@@ -37,7 +46,15 @@ const RUN_SPEED = 2.7
 /** Run when more than this much of the way is still outdoors; indoors she always walks. */
 const RUN_FROM = 5
 const TURN_RATE = 9
+/** Turning on the spot once she's stopped. */
+const FACE_RATE = 10
 const FADE = 0.25
+/** Sitting down and getting up blend slower. */
+const SIT_FADE = 0.6
+/** Where the sitting clip puts her hips, from her feet's standing spot (x right-to-left, z forward). */
+export const SIT_OFFSET = { x: 0.17, z: -0.44 }
+/** How much lower her head is sitting than standing. */
+const SIT_DROP = 0.2
 const PORTAL_SECONDS = 0.7
 
 type Mode = 'stand' | 'move' | 'portal' | 'gesture'
@@ -70,7 +87,8 @@ export function Avatar() {
   const root = useRef<Group>(null)
   const model = useRef<Group>(null)
   const sceneReady = useSceneReady()
-  const { bubble, thinking } = useAvatar()
+  const { bubble, thinking, seat } = useAvatar()
+  const bubbleEl = useRef<HTMLDivElement>(null)
   const { hovered: hoveredThing } = useInteraction()
 
   // one-time setup: room lighting patch on her materials, no shadow casting
@@ -81,6 +99,8 @@ export function Avatar() {
       if (!m.isMesh) return
       m.castShadow = false
       m.receiveShadow = true
+      // three.js would measure this once, in one pose, and could stop drawing her in another
+      if ((m as SkinnedMesh).isSkinnedMesh) (m as SkinnedMesh).boundingSphere = new Sphere(new Vector3(), Infinity)
       for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
         if (seen.has(mat)) continue
         seen.add(mat)
@@ -92,16 +112,21 @@ export function Avatar() {
   const mixer = useMemo(() => new AnimationMixer(gltf.scene), [gltf])
   const actions = useMemo(() => {
     const map = new Map<Clip, AnimationAction>()
-    for (const clip of gltf.animations) map.set(clip.name as Clip, mixer.clipAction(clip))
+    for (const clip of gltf.animations) {
+      // the sitting clip slumps onto her knees after 4 s: rock back and forth through its upright part only
+      const used = clip.name === 'sit_chair' ? AnimationUtils.subclip(clip, clip.name, 0, 4 * 30, 30) : clip
+      map.set(clip.name as Clip, mixer.clipAction(used))
+    }
     return map
   }, [gltf, mixer])
 
   const hit = useMemo(() => {
-    const m = new Mesh(new CapsuleGeometry(0.3, HEIGHT - 0.6, 4, 8), new MeshBasicMaterial({ visible: false }))
+    const m = new Mesh(new CylinderGeometry(0.55, 0.55, HEIGHT + 0.2, 10), new MeshBasicMaterial({ visible: false }))
     m.name = 'AvatarHit'
     m.position.y = HEIGHT / 2
+    m.userData.body = gltf.scene.getObjectByProperty('isSkinnedMesh', true)
     return m
-  }, [])
+  }, [gltf])
   const blob = useMemo(() => new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: 0.8 }), [])
 
   const nav = useRef({
@@ -109,6 +134,8 @@ export function Avatar() {
     idx: 0,
     targetId: -1,
     quiet: false,
+    stroll: false,
+    lift: 0,
     mode: 'stand' as Mode,
     clip: null as Clip | null,
     portalT: 0,
@@ -119,18 +146,19 @@ export function Avatar() {
 
   /** Cross-fade to a clip (loops unless it's a one-shot). */
   const play = (clip: Clip, once = false) => {
+    const fade = clip === 'sit_chair' || nav.current.clip === 'sit_chair' ? SIT_FADE : FADE
     const n = nav.current
     if (n.clip === clip && !once) return
     const next = actions.get(clip)
     if (!next) return
     const prev = n.clip ? actions.get(n.clip) : null
     next.reset()
-    next.setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity)
+    next.setLoop(once ? LoopOnce : clip === 'sit_chair' ? LoopPingPong : LoopRepeat, once ? 1 : Infinity)
     next.clampWhenFinished = once
     next.enabled = true
     next.setEffectiveWeight(1)
     next.play()
-    if (prev && prev !== next) prev.crossFadeTo(next, FADE, false)
+    if (prev && prev !== next) prev.crossFadeTo(next, fade, false)
     n.clip = clip
   }
 
@@ -150,7 +178,7 @@ export function Avatar() {
       play('gesture', true)
       nav.current.mode = 'gesture'
       nav.current.gestureUntil = performance.now() + 3200
-      say(tourLines('greeting')[0])
+      sayLines(tourLines('greeting'))
     }, 1400)
     return () => clearTimeout(t)
   }, [sceneReady]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -172,6 +200,7 @@ export function Avatar() {
     if (s.target && s.target.id !== n.targetId) {
       n.targetId = s.target.id
       n.quiet = s.target.quiet
+      n.stroll = s.target.stroll
       const path = route({ x: pos.x, z: pos.z }, s.target)
       if (path && path.length) {
         n.path = path
@@ -202,7 +231,7 @@ export function Avatar() {
           px = n.path[k].x
           pz = n.path[k].z
         }
-        const run = outdoors > RUN_FROM
+        const run = outdoors > RUN_FROM && !n.stroll
         speed = run ? RUN_SPEED : WALK_SPEED
         play(run ? 'run' : 'walk')
         const step = Math.min(d, speed * dt)
@@ -241,12 +270,12 @@ export function Avatar() {
     if (n.mode === 'gesture' && performance.now() > n.gestureUntil) n.mode = 'stand'
 
     if (n.mode === 'stand') {
-      play(s.hold ?? 'idle')
-      // turn to whoever she's talking to: a point she was told to face, else the camera
+      play(s.seat ? 'sit_chair' : (s.hold ?? 'idle'))
+      // turn to a point she was told to face, else the camera; on a seat she faces its way
       const fx = s.faceTo ? s.faceTo.x : camera.position.x
       const fz = s.faceTo ? s.faceTo.z : camera.position.z
-      const want = Math.atan2(fx - pos.x, fz - pos.z)
-      avatarPose.heading += angleTo(avatarPose.heading, want) * Math.min(1, 3 * dt)
+      const want = s.seat ? s.seat.heading : Math.atan2(fx - pos.x, fz - pos.z)
+      avatarPose.heading += angleTo(avatarPose.heading, want) * Math.min(1, FACE_RATE * dt)
     }
 
     // feet on the ground (eased, so steps up and down look like steps)
@@ -255,6 +284,8 @@ export function Avatar() {
     if (Math.abs(ground - pos.y) > 0.6) pos.y = ground
 
     g.position.copy(pos)
+    n.lift += ((s.seat?.lift ?? 0) - n.lift) * Math.min(1, dt * 6)
+    g.position.y += n.lift
     g.rotation.y = avatarPose.heading
     const shrink = n.mode === 'portal' ? Math.abs(1 - n.portalT * 2) : 1
     const k = (HEIGHT / SOURCE_HEIGHT) * (0.05 + 0.95 * shrink)
@@ -264,40 +295,69 @@ export function Avatar() {
 
     mixer.update(dt)
 
-    if (s.bubble && performance.now() > s.bubble.until) clearBubble()
+    if (s.bubble && performance.now() > s.bubble.until && !nextLine()) clearBubble()
   })
 
-  /** Reached the end of the path: a gesture and a bubble, unless the tour is driving. */
+  /** Reached the end of the path: she turns to the camera and says something, unless the tour is driving. */
   function arrive() {
     const n = nav.current
     n.mode = 'stand'
     markArrived(n.targetId)
     if (n.quiet || !ARRIVAL_BUBBLES.length) return
-    play('gesture', true)
-    n.mode = 'gesture'
-    n.gestureUntil = performance.now() + 3000
     say(ARRIVAL_BUBBLES[Math.floor(Math.random() * ARRIVAL_BUBBLES.length)])
   }
 
   const hovered = hoveredThing?.interaction.id === 'avatar'
   const text = thinking ? '…' : bubble?.text ?? (hovered ? 'Chat with me?' : null)
 
+  // sitting, her body is back on the seat and lower: her click target and bubble go with it
+  const at: [number, number, number] = seat ? [SIT_OFFSET.x, -SIT_DROP, SIT_OFFSET.z] : [0, 0, 0]
+
   return (
     <group ref={root} name="Avatar">
       <group ref={model}>
         <primitive object={gltf.scene} />
       </group>
-      <primitive object={hit} />
-      <mesh rotation-x={-Math.PI / 2} position-y={0.012} material={blob} renderOrder={1} raycast={() => {}}>
+      <group position={at}>
+        <primitive object={hit} />
+      </group>
+      <mesh rotation-x={-Math.PI / 2} position={[at[0], 0.012, at[2]]} visible={!seat} material={blob} renderOrder={1} raycast={() => {}}>
         <planeGeometry args={[0.8, 0.8]} />
       </mesh>
       {text && (
-        <Html position={[0, HEIGHT + 0.22, 0]} center zIndexRange={[15, 0]} style={{ pointerEvents: 'none' }}>
-          <div className={`speech-bubble${thinking ? ' is-thinking' : ''}`}>{text}</div>
+        <Html
+          position={[at[0], HEIGHT + 0.22 + at[1], at[2]]}
+          center
+          zIndexRange={[15, 0]}
+          style={{ pointerEvents: 'none' }}
+          calculatePosition={(el, cam, size) => onScreen(el, cam, size, bubbleEl.current)}
+        >
+          <div key={text} ref={bubbleEl} className={`speech-bubble${thinking ? ' is-thinking' : ''}`}>
+            {text}
+          </div>
         </Html>
       )}
     </group>
   )
+}
+
+/**
+ * Where the speech bubble goes on screen: above her head, but nudged back
+ * inside the edges when she's close to the camera (the tour inside the room).
+ */
+const bubblePoint = new Vector3()
+function onScreen(el: Object3D, cam: Camera, size: { width: number; height: number }, bubble: HTMLDivElement | null) {
+  bubblePoint.setFromMatrixPosition(el.matrixWorld).project(cam)
+  let x = ((bubblePoint.x + 1) / 2) * size.width
+  let y = ((1 - bubblePoint.y) / 2) * size.height
+  if (bubble) {
+    const margin = 10
+    const halfW = bubble.offsetWidth / 2
+    // the bubble is centred on the point and lifted by half its height (.speech-bubble)
+    y = Math.max(y, bubble.offsetHeight + margin)
+    x = Math.min(Math.max(x, halfW + margin), size.width - halfW - margin)
+  }
+  return [x, y]
 }
 
 useGLTF.preload(AVATAR_URL, false, true)

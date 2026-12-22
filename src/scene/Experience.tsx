@@ -12,6 +12,7 @@ import { KeyboardMove } from './KeyboardMove'
 import { Lighting } from './Lighting'
 import { Interactions } from './Interactions'
 import { Avatar } from '../avatar/Avatar'
+import { PondLife } from '../avatar/PondLife'
 import { TourDriver } from '../avatar/TourDriver'
 import { CameraGlide } from '../interaction/cameraGlide'
 import { NightLights } from './NightLights'
@@ -129,10 +130,11 @@ export function Experience({ quality, onLampClick }: { quality: QualitySettings;
         <Avatar />
       </Suspense>
       <TourDriver />
+      <PondLife />
       <CameraGlide />
       <OrbitControls
         makeDefault
-        target={[0, 1.6, 0]}
+        target={[-0.4, 1.4, 0.3]}
         enableDamping
         minDistance={0.3}
         zoomToCursor

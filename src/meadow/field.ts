@@ -25,6 +25,9 @@ export function pondSdf(x: number, z: number) {
   return Math.hypot(dx, dz) - r
 }
 
+/** Chi's chair on the far bank: the middle of its seat, and the way it faces (0 = +Z, over the water). */
+export const POND_CHAIR = { x: -6.05, z: -0.7, heading: 0.06 }
+
 // ---------------------------------------------------------------- path
 // A worn dirt path from the room's open front, curving out across the meadow.
 export const PATH_CURVE = new CatmullRomCurve3(

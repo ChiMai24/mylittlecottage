@@ -1,112 +1,158 @@
-// Runs the guided tour in the scene: walks the avatar to each stop (the camera
-// following), then turns her to the stop, frames them both, and shows the
-// stop's line until the visitor presses Next. Ends facing the visitor with
-// "Click me if you want to chat!".
+// Runs the guided tour in the scene.
+//
+// Entering: if she's outside, she walks in through the magic front door while
+// the camera flies in through it after her.
+// Introduction: the camera pulls back to a wide view of the whole room from
+// the front (the front wall is down for it) and she stands in the middle.
+// Every other stop: the camera glides to the stop's view as she walks there.
+// From then on every wall stays up and the camera stays inside the room.
+// When she arrives she turns to the camera and says the stop's lines one after
+// another; the last stays until the visitor presses Next.
+// She says goodbye where she is, at the bookshelf, and the visitor is free to
+// look around at once. Then she heads out to the pond (PondLife.tsx).
 
 import { useFrame, useThree } from '@react-three/fiber'
 import { useRef } from 'react'
-import { Vector3, type PerspectiveCamera } from 'three'
+import { Box3, Vector3, type PerspectiveCamera } from 'three'
 import { tourLines } from '../content/lines'
-import { followCamera, frameView, glideCamera, holdControls } from '../interaction/cameraGlide'
-import { avatarPose, avatarState, clearBubble, faceTowards, holdClip, readingSeconds, say, stopWalking, walkTo } from './store'
-import { endTour, setTourPhase, TOUR_STOPS, tourState } from './tour'
+import { followCamera, glideCamera, holdControls, keepCameraIn } from '../interaction/cameraGlide'
+import { holdWallsUp } from '../scene/Cutaway'
+import { flyThroughDoor } from '../scene/DoorFlyIn'
+import { insideRoom } from './ground'
+import { DOOR_INSIDE, DOOR_OUTSIDE } from './navigation'
+import { goToPond } from './PondLife'
+import { avatarPose, avatarState, clearBubble, holdClip, sayLines, stopWalking, walkTo } from './store'
+import { endTour, setTourPhase, TOUR_STOPS, tourState, type TourView } from './tour'
 
-const LINE_SECONDS = 600 // a tour line stays up until Next
+const STAYS = 600 // seconds: a stop's last line stays up until Next
+const GLIDE = 1.8
+/** Closer than this to the door outside, the camera stops following and flies in through it. */
+const FLY_FROM = 1.3
+/** When she starts at the door, she steps in this long after the camera sets off, so it sees her go in. */
+const STEP_IN_DELAY = 1500
 
+/** Inside the room, a little in from the walls: the camera stays in it after the introduction. */
+const ROOM_BOX = new Box3(new Vector3(-1.26, 0.3, -2.15), new Vector3(1.26, 2.6, 2.16))
+
+const cameraFor = (view: TourView): [Vector3, Vector3] => [new Vector3(...view.camera), new Vector3(...view.look)]
+
+/** The site's field of view (App.tsx), and the widest the tour goes. */
+const FOV = 40
+const WIDEST = 75
 /**
- * A raised three-quarter view of her and what she's showing: from the side of
- * the line between them, leaning toward the room's open front, far enough back
- * that both fit across the screen (narrow phone screens need more distance).
+ * On narrow screens (phones held upright) the tour widens the lens so the
+ * object and Chi beside it both fit across. The room is too small and full of
+ * furniture for the camera to step back instead.
  */
-function frameStop(lookAt: [number, number, number], camera: PerspectiveCamera, view?: [number, number, number]): [Vector3, Vector3] {
-  const look = new Vector3(...lookAt)
-  const her = avatarPose.position.clone().setY(avatarPose.position.y + 1.0)
-  const centre = her.clone().lerp(look, 0.5)
-  const across = new Vector3(look.x - her.x, 0, look.z - her.z)
-  const span = across.length()
-  const side = new Vector3(-across.z, 0, across.x).normalize()
-  if (side.z < 0) side.negate() // the side facing the open front
-  const dir = view ? new Vector3(...view) : side.multiplyScalar(0.6).add(new Vector3(0, 0, 0.8)).normalize().setY(0.6)
-  const tanV = Math.tan(((camera.fov * Math.PI) / 180) / 2)
-  const tanH = tanV * camera.aspect
-  const dist = Math.max(2.4, Math.max((span / 2 + 0.6) / tanH, 1.1 / tanV) * 1.3)
-  const { toPos, toTarget } = frameView(centre, dir, dist, camera, false)
-  return [toPos, toTarget]
+function tourFov(aspect: number) {
+  const half = Math.tan(((FOV / 2) * Math.PI) / 180) * Math.max(1, 1.5 / aspect)
+  return Math.min(WIDEST, (Math.atan(half) * 360) / Math.PI)
 }
 
 export function TourDriver() {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
-  const run = useRef({ active: false, walkId: -1, walkFor: -1, shownFor: '', endingAt: 0 })
+  const fresh = { active: false, walkId: -1, stop: -1, view: null as TourView | null, framed: false, flying: false, flown: false, walkAt: 0, saidBye: false }
+  const run = useRef(fresh)
   const head = useRef(new Vector3())
 
-  useFrame(() => {
+  useFrame((_, dt) => {
     const t = tourState()
     const r = run.current
 
+    // the wider lens on phones stays on until she has finished her goodbye
+    const touring = t.active ? t.phase !== 'entering' : r.saidBye && !!avatarState().bubble
+    const fov = touring ? tourFov(camera.aspect) : FOV
+    if (Math.abs(camera.fov - fov) > 0.05) {
+      camera.fov += (fov - camera.fov) * Math.min(1, dt * 3)
+      camera.updateProjectionMatrix()
+    }
+
     // start and stop
     if (t.active && !r.active) {
-      r.active = true
-      r.walkFor = -1
-      r.shownFor = ''
+      Object.assign(r, fresh, { active: true })
       holdControls(true)
+      clearBubble()
+      holdClip(null)
     }
-    if (!t.active && r.active) {
+    if (!t.active) {
+      if (!r.active) return
       r.active = false
       followCamera(null)
       holdControls(false)
-      holdClip(null)
-      if (r.endingAt === 0) {
+      holdWallsUp(null)
+      keepCameraIn(null)
+      if (!r.saidBye) {
         stopWalking()
         clearBubble()
       }
-      r.endingAt = 0
+      goToPond()
       return
     }
-    if (!t.active) return
+
+    if (t.phase === 'entering') {
+      const p = avatarPose.position
+      const now = performance.now()
+      const nearDoor = Math.hypot(p.x - DOOR_OUTSIDE.x, p.z - DOOR_OUTSIDE.z) < FLY_FROM
+      if (r.walkId < 0 && r.walkAt === 0) {
+        if (insideRoom(p.x, p.z)) {
+          // already inside: straight to the first stop
+          setTourPhase('walking')
+          return
+        }
+        if (nearDoor) r.walkAt = now + STEP_IN_DELAY // waiting at the door: the camera sets off first
+        else {
+          // out in the meadow: follow her to the door
+          r.walkId = walkTo(DOOR_INSIDE.x, DOOR_INSIDE.z, true)
+          followCamera(() => head.current.copy(p).setY(p.y + 1.0))
+        }
+      }
+      if (r.walkId < 0 && r.walkAt > 0 && now >= r.walkAt) r.walkId = walkTo(DOOR_INSIDE.x, DOOR_INSIDE.z, true)
+      if (!r.flying && nearDoor) {
+        r.flying = true
+        followCamera(null)
+        flyThroughDoor(() => (r.flown = true))
+      }
+      if (r.flown && r.walkId >= 0 && avatarState().arrived === r.walkId) setTourPhase('walking')
+      return
+    }
 
     const stop = TOUR_STOPS[t.stop]
     if (t.phase === 'walking') {
-      if (r.walkFor !== t.stop) {
-        r.walkFor = t.stop
-        clearBubble()
-        holdClip(null)
-        r.walkId = walkTo(stop.stand[0], stop.stand[1], true)
-        followCamera(() => head.current.copy(avatarPose.position).setY(avatarPose.position.y + 1.0))
+      if (r.stop !== t.stop) {
+        r.stop = t.stop
+        if (r.view !== stop.view) {
+          r.view = stop.view
+          r.framed = false
+          clearBubble()
+          r.walkId = walkTo(...stop.view.stand, true) // standing, she turns to the camera
+          if (stop.view.fromFront) {
+            holdWallsUp('sides')
+            glideCamera(...cameraFor(stop.view), GLIDE, () => (r.framed = true))
+          } else {
+            // the front wall rises, and the camera is kept in, once it's inside
+            const keepIn = () => {
+              holdWallsUp('all')
+              keepCameraIn(ROOM_BOX)
+            }
+            if (ROOM_BOX.containsPoint(camera.position)) keepIn()
+            glideCamera(...cameraFor(stop.view), GLIDE, () => {
+              keepIn()
+              r.framed = true
+            })
+          }
+        }
       }
-      if (avatarState().arrived === r.walkId) {
-        followCamera(null)
+      if (r.framed && avatarState().arrived === r.walkId) {
         setTourPhase('talking')
-        faceTowards(stop.look[0], stop.look[2])
-        // frame her and the thing she's showing, from the room's open side
-        glideCamera(...frameStop(stop.look, camera, stop.view), 1.4)
+        sayLines(tourLines(stop.id), STAYS)
       }
       return
     }
 
-    if (t.phase === 'talking') {
-      const key = `${t.stop}:${t.line}`
-      if (r.shownFor !== key) {
-        r.shownFor = key
-        say(tourLines(stop.id)[t.line], LINE_SECONDS)
-        holdClip('talk')
-        setTimeout(() => {
-          if (tourState().phase === 'talking') holdClip(null)
-        }, 2600)
-      }
-      return
-    }
-
-    if (t.phase === 'ending' && r.endingAt === 0) {
-      // turn to the visitor, frame her, and invite a chat
-      r.endingAt = performance.now()
-      const her = avatarPose.position.clone().setY(avatarPose.position.y + 1.1)
-      const dir = new Vector3().subVectors(camera.position, her).setY(0).normalize().setY(0.25)
-      const { toPos, toTarget } = frameView(her, dir, 2.4, camera, false)
-      glideCamera(toPos, toTarget, 1.4, () => endTour())
-      faceTowards(toPos.x, toPos.z)
-      say(tourLines('end')[0], readingSeconds(tourLines('end')[0], 6))
-      holdClip('talk')
-      setTimeout(() => holdClip(null), 2000)
+    if (t.phase === 'ending' && !r.saidBye) {
+      r.saidBye = true
+      sayLines(tourLines('end'))
+      endTour()
     }
   })
 

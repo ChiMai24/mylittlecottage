@@ -10,6 +10,8 @@
 import { Html } from '@react-three/drei'
 import { createPortal, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useRef, useState } from 'react'
+import { tourActive } from '../avatar/tour'
+import { cameraBusy } from '../interaction/cameraGlide'
 import { Box3, CatmullRomCurve3, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three'
 
 /** Where the camera ends up inside (just right of the left wall, so it rises again) and what it looks at: the whole room. */
@@ -21,7 +23,13 @@ const HOVER_INTENSITY = 0.14
 
 type Controls = { target: Vector3; enabled: boolean; update: () => void }
 type Door = { wall: Object3D; mesh: Mesh; baseY: number; centre: Vector3; size: Vector3; local: Vector3 }
-type Flight = { cam: CatmullRomCurve3; look: CatmullRomCurve3; t: number; seconds: number }
+type Flight = { cam: CatmullRomCurve3; look: CatmullRomCurve3; t: number; seconds: number; onDone?: () => void }
+
+let flyRequest: { onDone?: () => void } | null = null
+/** Fly the camera through the front door into the room (the tour going inside). */
+export function flyThroughDoor(onDone?: () => void) {
+  flyRequest = { onDone }
+}
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
@@ -63,8 +71,8 @@ export function DoorFlyIn() {
     document.body.style.cursor = on ? 'pointer' : ''
   }
 
-  const flyIn = () => {
-    if (!door || !controls) return
+  const flyIn = (onDone?: () => void) => {
+    if (!door || !controls) return onDone?.()
     const d = door.centre
     const start = camera.position.clone()
     // straight out from the door, then through the doorway, then into the room
@@ -81,12 +89,17 @@ export function DoorFlyIn() {
       'centripetal',
     )
     const seconds = Math.min(4, Math.max(2.2, 1.4 + cam.getLength() * 0.11))
-    flight.current = { cam, look, t: 0, seconds }
+    flight.current = { cam, look, t: 0, seconds, onDone }
     controls.enabled = false
     hover(false)
   }
 
   useFrame((_, dt) => {
+    if (flyRequest && door && controls) {
+      const { onDone } = flyRequest
+      flyRequest = null
+      flyIn(onDone)
+    }
     const f = flight.current
     if (!f || !controls) return
     f.t = Math.min(1, f.t + Math.min(dt, 0.05) / f.seconds)
@@ -96,14 +109,15 @@ export function DoorFlyIn() {
     camera.lookAt(controls.target)
     if (f.t >= 1) {
       flight.current = null
-      controls.enabled = true
+      controls.enabled = !cameraBusy() // the tour keeps them paused
       controls.update()
+      f.onDone?.()
     }
   })
 
   if (!door) return null
   const onClick = (e: ThreeEvent<MouseEvent>) => {
-    if (e.delta > 6 || !doorShown() || flight.current) return // a drag to orbit, or the wall is down
+    if (e.delta > 6 || !doorShown() || flight.current || tourActive()) return // a drag to orbit, or the wall is down
     e.stopPropagation()
     flyIn()
   }
@@ -113,7 +127,7 @@ export function DoorFlyIn() {
         name="DoorHitArea"
         onClick={onClick}
         onPointerOver={(e) => {
-          if (!doorShown() || flight.current) return
+          if (!doorShown() || flight.current || tourActive()) return
           e.stopPropagation()
           hover(true)
         }}

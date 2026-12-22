@@ -9,6 +9,7 @@ import { meadowUniforms } from './meadowShader'
 import { Path } from './Path'
 import { Plinth } from './Plinth'
 import { Pond } from './Pond'
+import { PondChair } from './PondChair'
 import { Clouds, Moon, SkyDome, Stars } from './Sky'
 import { Terrain } from './Terrain'
 
@@ -34,6 +35,7 @@ export function Meadow({ quality }: { quality: QualitySettings }) {
       <Terrain drifts={drifts} />
       <Flora drifts={drifts} grassCount={quality.grassTufts} flowerCount={quality.flowers} />
       <Pond />
+      <PondChair />
       <Path />
       <Plinth />
       <Fireflies count={quality.level === 'high' ? 140 : 60} />

@@ -22,10 +22,11 @@ function sections(md: string) {
 
 const tour = sections(tourMd)
 
-export const TOUR_STOP_IDS = ['window', 'bed', 'desk', 'bookshelf', 'postcards', 'beanbag'] as const
+export const TOUR_STOP_IDS = ['introduction', 'bed', 'postcards', 'desk', 'beanbag', 'bookshelf'] as const
 export type TourStopId = (typeof TOUR_STOP_IDS)[number]
 
-export const tourLines = (id: TourStopId | 'greeting' | 'end') => tour[id] ?? [`[Placeholder: Chi writes the "${id}" line]`]
+/** One speech bubble per line, said one after another (`sayLines`). */
+export const tourLines = (id: TourStopId | 'greeting' | 'end') => (tour[id]?.length ? tour[id] : null) ?? [`[Placeholder: Chi writes the "${id}" line]`]
 
 export const ARRIVAL_BUBBLES = arrivalMd
   .split(/\r?\n/)

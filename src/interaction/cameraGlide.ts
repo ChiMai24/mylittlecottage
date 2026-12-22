@@ -3,7 +3,7 @@
 // while a glide runs, and stay paused while something holds them (the tour).
 
 import { useFrame, useThree } from '@react-three/fiber'
-import { Vector3, type PerspectiveCamera } from 'three'
+import { Box3, Vector3, type PerspectiveCamera } from 'three'
 
 type Controls = { target: Vector3; enabled: boolean; update: () => void }
 type Glide = { fromPos: Vector3; fromTarget: Vector3; toPos: Vector3; toTarget: Vector3; t: number; seconds: number; onDone?: () => void }
@@ -11,6 +11,12 @@ type Glide = { fromPos: Vector3; fromTarget: Vector3; toPos: Vector3; toTarget: 
 let request: Omit<Glide, 'fromPos' | 'fromTarget' | 't'> | null = null
 let follow: (() => Vector3) | null = null
 let holds = 0
+let bounds: Box3 | null = null
+
+/** While set, scripted moves (glides and the follow-cam) keep the camera inside this box (the tour: inside the room). */
+export function keepCameraIn(box: Box3 | null) {
+  bounds = box
+}
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
@@ -83,6 +89,10 @@ export function CameraGlide() {
       const step = new Vector3().subVectors(want, controls.target).multiplyScalar(1 - Math.exp(-dt * 2.5))
       controls.target.add(step)
       camera.position.add(step)
+      camera.lookAt(controls.target)
+    }
+    if (bounds && (g || follow) && !bounds.containsPoint(camera.position)) {
+      bounds.clampPoint(camera.position, camera.position)
       camera.lookAt(controls.target)
     }
     // pause the orbit controls only on our own changes (the door fly-in pauses them too)

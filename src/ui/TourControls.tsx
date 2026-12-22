@@ -24,17 +24,16 @@ export function TourControls() {
     )
 
   const stop = TOUR_STOPS[tour.stop]
-  const label = tour.phase === 'ending' ? 'Thanks for visiting!' : `${tour.stop + 1} of ${TOUR_STOPS.length} · ${stop.title}`
+  const label =
+    tour.phase === 'entering' ? 'Come on in!' : `${tour.stop + 1} of ${TOUR_STOPS.length} · ${stop.title}`
   return (
     <div className="tour-bar" role="region" aria-label="Guided tour">
       <span className="tour-label">{label}</span>
-      {tour.phase !== 'ending' && (
-        <button className="hud-button" onClick={nextStep} disabled={tour.phase !== 'talking'}>
-          {tour.phase === 'walking' ? 'Walking…' : 'Next'}
-        </button>
-      )}
+      <button className="hud-button" onClick={nextStep} disabled={tour.phase !== 'talking'}>
+        {tour.phase === 'walking' || tour.phase === 'entering' ? 'Walking…' : 'Next'}
+      </button>
       <button className="hud-button" onClick={endTour}>
-        {tour.phase === 'ending' ? 'Close' : 'Skip'}
+        Skip
       </button>
     </div>
   )

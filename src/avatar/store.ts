@@ -25,51 +25,77 @@ export type Bubble = { text: string; until: number } | null
 
 type State = {
   /** Where she's headed (null: standing still). Avatar.tsx turns it into a path. */
-  /** `quiet`: no arrival gesture or bubble (the tour says its own lines). */
-  target: { x: number; z: number; id: number; quiet: boolean } | null
+  /** `quiet`: no arrival bubble (the tour says its own lines). `stroll`: walk however far it is. */
+  target: { x: number; z: number; id: number; quiet: boolean; stroll: boolean } | null
   /** A clip held while she stands (chat: 'talk', or null for idle). */
   hold: Clip | null
   /** "…" while the AI writes a reply. */
   thinking: boolean
   bubble: Bubble
+  /** Lines still to come after this bubble, one at a time. */
+  queue: string[]
+  /** Sitting on something: which way she faces, and how far she's lifted onto the seat. */
+  seat: { heading: number; lift: number } | null
   /** Bumped when she arrives at a target, with that target's id. */
   arrived: number
   /** Turn to face this point when standing (the camera, or a tour stop). */
   faceTo: { x: number; z: number } | null
 }
 
-let state: State = { target: null, hold: null, thinking: false, bubble: null, arrived: -1, faceTo: null }
+let state: State = { target: null, hold: null, thinking: false, bubble: null, queue: [], seat: null, arrived: -1, faceTo: null }
 const listeners = new Set<() => void>()
 const set = (patch: Partial<State>) => {
   state = { ...state, ...patch }
   listeners.forEach((l) => l())
 }
 
+/** Where she waits when the site opens: just out from the fake front door, on the cottage's left side. */
+export const AVATAR_START = { x: -2.1, z: 1.15 }
 /** Live position of her feet and heading (written every frame by Avatar.tsx). */
-export const avatarPose = { position: new Vector3(2.2, 0, 3.6), heading: 0, moving: false, ready: false }
+export const avatarPose = { position: new Vector3(AVATAR_START.x, 0, AVATAR_START.z), heading: -Math.PI / 2, moving: false, ready: false }
 
 let nextId = 0
 /** Send her to (x, z); returns an id that `arrived` will equal when she gets there. */
-export function walkTo(x: number, z: number, quiet = false) {
+export function walkTo(x: number, z: number, quiet = false, stroll = false) {
   const id = ++nextId
-  set({ target: { x, z, id, quiet }, faceTo: null })
+  set({ target: { x, z, id, quiet, stroll }, faceTo: null, seat: null })
   return id
 }
+/** The id of the last place she was sent, by anyone. */
+export const lastWalkId = () => nextId
 export const stopWalking = () => set({ target: null })
 /** Long enough to read: about 15 characters a second, plus a moment. */
 export const readingSeconds = (text: string, min = 3) => Math.max(min, text.length / 15 + 1.5)
 /** Show a speech bubble; by default for as long as it takes to read. */
-export const say = (text: string, seconds = readingSeconds(text)) =>
-  set({ bubble: { text, until: performance.now() + seconds * 1000 } })
-export const clearBubble = () => set({ bubble: null })
+export const say = (text: string, seconds = readingSeconds(text)) => sayLines([text], seconds)
+/** Say lines one after another, each for as long as it takes to read; the last can stay longer. */
+export function sayLines(lines: string[], lastSeconds?: number) {
+  lastLineSeconds = lastSeconds
+  showLine(lines)
+}
+let lastLineSeconds: number | undefined
+function showLine([text, ...queue]: string[]) {
+  const seconds = (queue.length ? undefined : lastLineSeconds) ?? readingSeconds(text)
+  set({ bubble: { text, until: performance.now() + seconds * 1000 }, queue })
+}
+/** On to the next line now; false when this was the last one. */
+export function nextLine() {
+  if (!state.queue.length) return false
+  showLine(state.queue)
+  return true
+}
+export const clearBubble = () => set({ bubble: null, queue: [] })
 export const holdClip = (clip: Clip | null) => set({ hold: clip })
 /** Hold an action's clip while she stands; an action with no clip leaves the current one. */
 export function holdAction(action: Action) {
   const clip = ACTION_CLIP[action]
   if (clip) holdClip(clip)
 }
+/** Sit down where she stands (null: stand up). `walkTo` also gets her up. */
+export const setSeat = (seat: State['seat']) => set({ seat })
 export const setThinking = (thinking: boolean) => set({ thinking })
-export const faceTowards = (x: number, z: number) => set({ faceTo: { x, z } })
+/** Face a point while standing; null goes back to facing the camera. */
+export const faceTowards = (x: number | null, z = 0) => set({ faceTo: x === null ? null : { x, z } })
 export const markArrived = (id: number) => set({ target: null, arrived: id })
 
 export const avatarState = () => state
