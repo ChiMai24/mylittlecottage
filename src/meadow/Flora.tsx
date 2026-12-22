@@ -1,6 +1,7 @@
 // Grass tufts and flowers, drawn as GPU instances that sway in the wind.
 // Densest around the room, thinning out with distance.
 
+import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import {
   BufferAttribute,
@@ -11,6 +12,7 @@ import {
   Object3D,
 } from 'three'
 import { canGrow, driftWeight, FLOWER_COLOURS, type Drift, type FlowerKind } from './drifts'
+import { registerFlowers, stepPicked } from './flowerPicking'
 import { patchMeadowMaterial } from './meadowShader'
 import { fbm, mulberry32, noise2, smoothstep } from './noise'
 import { surfaceY } from './terrainGrid'
@@ -55,7 +57,7 @@ function tuftGeometry() {
 }
 
 /** A thin two-sided stem, unit height. */
-function stemGeometry() {
+export function stemGeometry() {
   const w = 0.025
   const pos = [-w, 0, 0, w, 0, 0, 0.02, 1, 0, -w, 0, 0, 0.02, 1, 0, w, 0, 0]
   const g = new BufferGeometry()
@@ -70,7 +72,7 @@ function stemGeometry() {
  * A five-sided low-poly blossom on top of the unit-height stem: a shallow cone
  * underneath and a pentagon face on top whose centre is a warm yellow (10 triangles).
  */
-function blossomGeometry() {
+export function blossomGeometry() {
   const R = 0.2
   const top = 1.08
   const base = 0.99
@@ -220,6 +222,8 @@ export function Flora({ drifts, grassCount, flowerCount }: { drifts: Drift[]; gr
   )
 
   useEffect(() => () => grass.dispose(), [grass])
+  useEffect(() => registerFlowers(flowers.stems, flowers.heads), [flowers])
+  useFrame((_, dt) => stepPicked(Math.min(dt, 0.05)))
   useEffect(() => () => { flowers.stems.dispose(); flowers.heads.dispose() }, [flowers])
 
   return (

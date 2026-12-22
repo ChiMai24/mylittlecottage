@@ -6,11 +6,15 @@ import { Experience } from './scene/Experience'
 import { useMoodName } from './mood/store'
 import { closeChat, useChat } from './chat/store'
 import { closePanel, useInteraction } from './interaction/store'
+import { useTour } from './avatar/tour'
+import { usePlay } from './play/store'
 import { ChatPanel } from './ui/ChatPanel'
 import { LampColourButton } from './ui/ColourWheel'
 import { InfoPanel } from './ui/InfoPanel'
 import { LoadingScreen } from './ui/LoadingScreen'
 import { Mailbox } from './ui/Mailbox'
+import { PhotoMode } from './ui/PhotoMode'
+import { PlayHud } from './ui/PlayHud'
 import { TimeOfDay } from './ui/TimeOfDay'
 import { TourControls } from './ui/TourControls'
 
@@ -22,6 +26,8 @@ export function App() {
   const moodName = useMoodName()
   const { open: panel } = useInteraction()
   const { open: chat } = useChat()
+  const { mode } = usePlay()
+  const { active: touring } = useTour()
   // one pop-up at a time: an object's panel, the chat, the mailbox and the lamp wheel close each other
   useEffect(() => {
     if (panel) {
@@ -37,6 +43,13 @@ export function App() {
       closePanel()
     }
   }, [chat])
+  useEffect(() => {
+    if (!mode) return
+    setWheelOpen(false)
+    setMailOpen(false)
+    closePanel()
+    closeChat()
+  }, [mode])
   const toggleWheel = (open: boolean) => {
     if (open) {
       closePanel()
@@ -71,17 +84,24 @@ export function App() {
       >
         <Experience quality={quality} onLampClick={() => toggleWheel(true)} />
       </Canvas>
-      {moodName === 'night' && <LampColourButton open={wheelOpen} onToggle={toggleWheel} />}
-      <Mailbox open={mailOpen} onToggle={toggleMail} besideLamp={moodName === 'night'} />
-      <InfoPanel />
-      <ChatPanel />
-      <TourControls />
-      <div className="hud">
-        <TimeOfDay />
-        <button className="hud-button" onClick={toggle} title="Lower settings for slower devices">
-          Graphics: {level === 'high' ? 'High' : 'Low'}
-        </button>
-      </div>
+      {mode === 'photo' ? (
+        <PhotoMode />
+      ) : (
+        <>
+          {moodName === 'night' && <LampColourButton open={wheelOpen} onToggle={toggleWheel} />}
+          <Mailbox open={mailOpen} onToggle={toggleMail} besideLamp={moodName === 'night'} />
+          <InfoPanel />
+          <ChatPanel />
+          {mode !== 'cozy' && <TourControls />}
+          <PlayHud touring={touring} />
+          <div className="hud">
+            <TimeOfDay />
+            <button className="hud-button" onClick={toggle} title="Lower settings for slower devices">
+              Graphics: {level === 'high' ? 'High' : 'Low'}
+            </button>
+          </div>
+        </>
+      )}
       <LoadingScreen />
     </>
   )

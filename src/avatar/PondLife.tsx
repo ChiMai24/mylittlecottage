@@ -8,15 +8,15 @@ import { useRef } from 'react'
 import { chatState } from '../chat/store'
 import { POND, POND_CHAIR, pondSdf } from '../meadow/field'
 import { chairY, SEAT_HEIGHT } from '../meadow/PondChair'
-import { SIT_OFFSET } from './Avatar'
 import { avatarGroundY } from './ground'
-import { avatarPose, avatarState, faceTowards, lastWalkId, setSeat, walkTo } from './store'
+import { avatarPose, avatarState, faceTowards, lastWalkId, SEATED_BODY, setSeat, walkTo } from './store'
 import { tourActive } from './tour'
 
 const between = (a: number, b: number) => a + Math.random() * (b - a)
 /** Seconds spent sitting, and looking at the water between strolls. */
 const SIT = [30, 55] as const
 const LOOK = [8, 16] as const
+const SIT_OFFSET = SEATED_BODY.sit_chair
 /** Her seat height in the sitting clip. */
 const CLIP_SEAT = 0.33
 
@@ -80,7 +80,7 @@ export function PondLife() {
         if (l.next === 'sit') {
           // the seat's height on this slope, against where her feet are
           const lift = chairY() + SEAT_HEIGHT - CLIP_SEAT - avatarGroundY(SIT_SPOT.x, SIT_SPOT.z)
-          setSeat({ heading: POND_CHAIR.heading, lift })
+          setSeat({ heading: POND_CHAIR.heading, lift, clip: 'sit_chair' })
         } else if (!chatting) faceTowards(POND.x, POND.z)
         l.doing = l.next
         const [a, b] = l.next === 'sit' ? SIT : LOOK

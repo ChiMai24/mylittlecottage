@@ -184,7 +184,8 @@ function SharedGlow({ position }: { position: [number, number, number] }) {
   useFrame(() => {
     const on = mood.current.fairy
     light.intensity = 0.35 * on
-    light.visible = on > 0.01
+    // it stays in the scene at zero strength by day: a light coming or going makes every
+    // room material recompile, which froze the view for a second as cozy mode began
   })
   return <primitive object={light} position={position} />
 }

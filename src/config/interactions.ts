@@ -3,7 +3,11 @@
 // that builds the real action. Adding an interaction is one entry here.
 //
 // Until an action's phase is built, clicking opens the shared info panel with
-// a clearly marked placeholder, so nothing about Chi is made up.
+// a clearly marked placeholder. The words in the built panels come from Chi's
+// own files in content/; what she hasn't written yet shows as a placeholder.
+
+import { interactionState } from '../interaction/store'
+import { LADYBUGS } from '../play/store'
 
 export type ActionId =
   | 'postcard'
@@ -18,6 +22,8 @@ export type ActionId =
   | 'quoteOfTheDay'
   | 'travelMap'
   | 'plushSquish'
+  | 'ladybug'
+  | 'vase'
   | 'chat'
   | 'closet'
   | 'drawerSurprise'
@@ -57,6 +63,10 @@ export type Interaction = {
   glow?: boolean
   /** Loads after the room (the avatar), so picking starts without it. */
   optional?: boolean
+  /** Only clickable while this is true (the book spines: once the shelf is open). */
+  when?: () => boolean
+  /** How it reacts to a click: a quick pop (default), or a soft squish. */
+  bounce?: 'pop' | 'squish'
 }
 
 /** Split CamelCase into words: "CableCar" → "Cable Car". */
@@ -72,14 +82,26 @@ export const INTERACTIONS: Interaction[] = [
     item: (m) => m.match(/^Postcard_(\w+?)_(Card|Print)$/)?.[1] ?? null,
     itemTitle: (item) => `${words(item)} postcard`,
     picture: (item) => `Postcard_${item}_Print`,
+    focus: false, // the card itself comes to the visitor
     content: 'content/postcards.md',
   },
-  { id: 'lion', title: 'Plush lion', nodes: ['PlushLion'], action: 'killerSudoku', phase: 5 },
-  // the desk and bookshelf stand against the right wall, so their fronts face -x;
-  // the monitor is seen from close in, over the desk chair's back (chair top 0.9 m, screen 0.7-1.09 m)
-  { id: 'monitor', title: 'Monitor', nodes: ['Monitor'], action: 'workPage', phase: 5, facing: [-1, 0.75, 0], distance: 1.15, content: 'content/work.md' },
-  { id: 'bookshelf', title: 'Bookshelf', nodes: ['Bookshelf'], action: 'bookReviews', phase: 5, facing: [-1, 0.2, 0], distance: 1.5, content: 'content/books.md' },
-  { id: 'camera', title: 'Camera', nodes: ['Camera'], action: 'photoMode', phase: 5, content: 'content/postcard-stamp.md' },
+  { id: 'lion', title: 'Plush lion', nodes: ['PlushLion'], action: 'killerSudoku', phase: 5, bounce: 'squish' },
+  // the desk and bookshelf stand against the right wall, so their fronts face -x.
+  // MonitorPage, BookSpines and PhotoMode move the camera themselves (focus: false).
+  { id: 'monitor', title: 'My work', nodes: ['Monitor'], action: 'workPage', phase: 5, focus: false, content: 'content/work.md' },
+  { id: 'bookshelf', title: 'Bookshelf', nodes: ['Bookshelf'], action: 'bookReviews', phase: 5, focus: false, content: 'content/books.md' },
+  {
+    id: 'books',
+    title: 'Bookshelf',
+    nodes: ['BookSpines'],
+    action: 'bookReviews',
+    phase: 5,
+    focus: false,
+    item: (m) => m.match(/^Spine_(\d-\d)$/)?.[1] ?? null,
+    when: () => interactionState().open?.interaction.action === 'bookReviews',
+    content: 'content/books.md',
+  },
+  { id: 'camera', title: 'Camera', nodes: ['Camera'], action: 'photoMode', phase: 5, focus: false, content: 'content/postcard-stamp.md' },
   {
     id: 'socialCubes',
     title: 'Social cubes',
@@ -93,7 +115,7 @@ export const INTERACTIONS: Interaction[] = [
   },
   { id: 'floorLamp', title: 'Floor lamp', nodes: ['FloorLamp'], action: 'colourWheel', phase: 2, nightOnly: true, focus: false },
   { id: 'greenLamp', title: 'Green table lamp', nodes: ['GreenTableLamp'], action: 'colourWheel', phase: 2, nightOnly: true, focus: false },
-  // no camera glide: Chi's avatar will walk over and sit here with a book (Phase 4/5)
+  // CozyMode sends Chi here with a book and moves the camera
   { id: 'beanBag', title: 'Bean bag', nodes: ['BeanBag'], action: 'cozyMode', phase: 5, focus: false },
   {
     id: 'butterflyPoster',
@@ -101,10 +123,10 @@ export const INTERACTIONS: Interaction[] = [
     nodes: ['Poster_Butterflies'],
     action: 'butterfliesTakeFlight',
     phase: 5,
-    picture: 'Poster_Butterflies_Print',
+    distance: 2.1,
   },
-  { id: 'growthPoster', title: 'Growth poster', nodes: ['Poster_Growth'], action: 'quoteOfTheDay', phase: 5, picture: 'Poster_Growth_Print' },
-  { id: 'magnets', title: 'Travel magnets', nodes: ['Magnets'], action: 'travelMap', phase: 5 },
+  { id: 'growthPoster', title: 'Growth poster', nodes: ['Poster_Growth'], action: 'quoteOfTheDay', phase: 5, distance: 1.5, content: 'content/quotes.md' },
+  { id: 'magnets', title: 'Travel magnets', nodes: ['Magnets'], action: 'travelMap', phase: 5, content: 'content/travel-map.md' },
   {
     id: 'plushies',
     title: 'Plushies',
@@ -113,8 +135,23 @@ export const INTERACTIONS: Interaction[] = [
     phase: 5,
     item: (m) => m.match(/^Plush(\w+)$/)?.[1] ?? null,
     itemTitle: (item) => words(item),
+    focus: false,
+    bounce: 'squish',
   },
-  { id: 'xoPillow', title: 'XO pillow', nodes: ['XOPillow'], action: 'plushSquish', phase: 5 },
+  { id: 'xoPillow', title: 'XO pillow', nodes: ['XOPillow'], action: 'plushSquish', phase: 5, focus: false, bounce: 'squish' },
+  {
+    id: 'ladybugs',
+    title: 'A note from Chi',
+    nodes: ['Ladybugs', ...LADYBUGS.map((b) => `Ladybug_${b}`)],
+    action: 'ladybug',
+    phase: 5,
+    item: (m) => m.match(/^LadybugHit_(\w+)$/)?.[1] ?? null,
+    focus: false,
+    glow: false,
+    optional: true,
+    content: 'content/ladybug-note.md',
+  },
+  { id: 'vase', title: 'Your bouquet', nodes: ['FlowerVase'], action: 'vase', phase: 5 },
   // the avatar: clicking her opens the chat (clicking the floor or meadow sends her walking, in Interactions.tsx)
   { id: 'avatar', title: 'Chat with Chi', nodes: ['AvatarHit'], action: 'chat', phase: 4, glow: false, optional: true },
   // later: listed so they're one switch away, not clickable yet
@@ -126,21 +163,8 @@ export const INTERACTIONS: Interaction[] = [
 const LIVE_PHASES = new Set<Interaction['phase']>([2, 4, 5])
 export const isClickable = (i: Interaction) => LIVE_PHASES.has(i.phase)
 
-/** What the info panel says until each action is built (Phase 5). */
-export const ACTION_PLACEHOLDER: Record<ActionId, string> = {
-  postcard: 'The postcard enlarges, flips over and tells its story.',
-  killerSudoku: 'A killer sudoku to play.',
-  workPage: "A page of Chi's projects, shown on the screen.",
-  bookReviews: "Chi's favourite books, with reviews.",
-  photoMode: 'Photo mode: frame a shot of the room and save it as a postcard.',
-  openProfileLink: "Opens Chi's profile.",
-  colourWheel: 'Change the lamp colour.',
-  cozyMode: 'Cozy mode: Chi’s avatar walks over to read a book here, the lights dim, and rain and reading music start.',
-  butterfliesTakeFlight: 'The butterflies flutter off the poster, loop the room and drift out of the window.',
-  quoteOfTheDay: 'The brain does a little lift and a new encouraging line appears.',
-  travelMap: 'A hand-drawn map with a pin for each magnet, linked to the matching postcards.',
-  plushSquish: 'A squish, a bounce and a squeak.',
-  chat: 'Chat with an AI version of Chi.',
+/** What the info panel says for the ones that come later. */
+export const ACTION_PLACEHOLDER: Partial<Record<ActionId, string>> = {
   closet: 'The closet opens.',
   drawerSurprise: 'A drawer slides open to reveal a keepsake.',
 }

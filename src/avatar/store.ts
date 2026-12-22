@@ -23,6 +23,22 @@ export type Action = keyof typeof ACTION_CLIP
 
 export type Bubble = { text: string; until: number } | null
 
+export type Seat = {
+  /** Which way she faces, and how far she's lifted onto the seat. */
+  heading: number
+  lift: number
+  clip: 'sit_chair' | 'sit_floor'
+  /** From where she stood to where she sits (world metres): a seat she can't walk onto. */
+  slide?: { x: number; z: number }
+  /** Reading a book there. */
+  reading?: boolean
+}
+/** Where each sitting clip puts her body, against standing on the same spot (x to her left, y up, z forward). */
+export const SEATED_BODY = {
+  sit_chair: { x: 0.17, y: -0.2, z: -0.44 },
+  sit_floor: { x: 0, y: -0.58, z: 0.03 },
+} as const
+
 type State = {
   /** Where she's headed (null: standing still). Avatar.tsx turns it into a path. */
   /** `quiet`: no arrival bubble (the tour says its own lines). `stroll`: walk however far it is. */
@@ -34,8 +50,8 @@ type State = {
   bubble: Bubble
   /** Lines still to come after this bubble, one at a time. */
   queue: string[]
-  /** Sitting on something: which way she faces, and how far she's lifted onto the seat. */
-  seat: { heading: number; lift: number } | null
+  /** Sitting on something (null: standing). */
+  seat: Seat | null
   /** Bumped when she arrives at a target, with that target's id. */
   arrived: number
   /** Turn to face this point when standing (the camera, or a tour stop). */

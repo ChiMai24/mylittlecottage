@@ -42,7 +42,7 @@ export function KeyboardMove() {
     const down = (e: KeyboardEvent) => {
       shift.current = e.shiftKey
       const dir = KEYS[e.code]
-      if (!dir || typingInto(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+      if (!dir || typingInto(e.target) || document.querySelector('[aria-modal]') || e.ctrlKey || e.metaKey || e.altKey) return
       e.preventDefault() // arrows would otherwise scroll the page
       held.current.add(dir)
     }

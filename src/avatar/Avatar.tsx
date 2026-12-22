@@ -35,8 +35,9 @@ import { useInteraction } from '../interaction/store'
 import { patchRoomMaterial } from '../scene/roomMaterials'
 import { useSceneReady } from '../ui/sceneReady'
 import { avatarGroundY, insideRoom } from './ground'
+import { OpenBook } from './OpenBook'
 import { buildNavigation, navigationReady, route, type Waypoint } from './navigation'
-import { avatarPose, avatarState, clearBubble, markArrived, nextLine, say, sayLines, useAvatar, type Clip } from './store'
+import { avatarPose, avatarState, clearBubble, markArrived, nextLine, say, sayLines, SEATED_BODY, useAvatar, type Clip } from './store'
 
 export const AVATAR_URL = '/models/avatar.glb'
 const HEIGHT = 1.5 // Chi asked for 1.50 m (the plan said 1.67 m)
@@ -51,10 +52,6 @@ const FACE_RATE = 10
 const FADE = 0.25
 /** Sitting down and getting up blend slower. */
 const SIT_FADE = 0.6
-/** Where the sitting clip puts her hips, from her feet's standing spot (x right-to-left, z forward). */
-export const SIT_OFFSET = { x: 0.17, z: -0.44 }
-/** How much lower her head is sitting than standing. */
-const SIT_DROP = 0.2
 const PORTAL_SECONDS = 0.7
 
 type Mode = 'stand' | 'move' | 'portal' | 'gesture'
@@ -136,6 +133,8 @@ export function Avatar() {
     quiet: false,
     stroll: false,
     lift: 0,
+    slideX: 0,
+    slideZ: 0,
     mode: 'stand' as Mode,
     clip: null as Clip | null,
     portalT: 0,
@@ -146,7 +145,7 @@ export function Avatar() {
 
   /** Cross-fade to a clip (loops unless it's a one-shot). */
   const play = (clip: Clip, once = false) => {
-    const fade = clip === 'sit_chair' || nav.current.clip === 'sit_chair' ? SIT_FADE : FADE
+    const fade = /^sit_/.test(clip) || /^sit_/.test(nav.current.clip ?? '') ? SIT_FADE : FADE
     const n = nav.current
     if (n.clip === clip && !once) return
     const next = actions.get(clip)
@@ -270,7 +269,7 @@ export function Avatar() {
     if (n.mode === 'gesture' && performance.now() > n.gestureUntil) n.mode = 'stand'
 
     if (n.mode === 'stand') {
-      play(s.seat ? 'sit_chair' : (s.hold ?? 'idle'))
+      play(s.seat ? s.seat.clip : (s.hold ?? 'idle'))
       // turn to a point she was told to face, else the camera; on a seat she faces its way
       const fx = s.faceTo ? s.faceTo.x : camera.position.x
       const fz = s.faceTo ? s.faceTo.z : camera.position.z
@@ -285,7 +284,11 @@ export function Avatar() {
 
     g.position.copy(pos)
     n.lift += ((s.seat?.lift ?? 0) - n.lift) * Math.min(1, dt * 6)
+    n.slideX += ((s.seat?.slide?.x ?? 0) - n.slideX) * Math.min(1, dt * 6)
+    n.slideZ += ((s.seat?.slide?.z ?? 0) - n.slideZ) * Math.min(1, dt * 6)
+    g.position.x += n.slideX
     g.position.y += n.lift
+    g.position.z += n.slideZ
     g.rotation.y = avatarPose.heading
     const shrink = n.mode === 'portal' ? Math.abs(1 - n.portalT * 2) : 1
     const k = (HEIGHT / SOURCE_HEIGHT) * (0.05 + 0.95 * shrink)
@@ -311,7 +314,8 @@ export function Avatar() {
   const text = thinking ? '…' : bubble?.text ?? (hovered ? 'Chat with me?' : null)
 
   // sitting, her body is back on the seat and lower: her click target and bubble go with it
-  const at: [number, number, number] = seat ? [SIT_OFFSET.x, -SIT_DROP, SIT_OFFSET.z] : [0, 0, 0]
+  const body = seat && SEATED_BODY[seat.clip]
+  const at: [number, number, number] = body ? [body.x, body.y, body.z] : [0, 0, 0]
 
   return (
     <group ref={root} name="Avatar">
@@ -321,6 +325,7 @@ export function Avatar() {
       <group position={at}>
         <primitive object={hit} />
       </group>
+      {seat?.reading && <OpenBook />}
       <mesh rotation-x={-Math.PI / 2} position={[at[0], 0.012, at[2]]} visible={!seat} material={blob} renderOrder={1} raycast={() => {}}>
         <planeGeometry args={[0.8, 0.8]} />
       </mesh>

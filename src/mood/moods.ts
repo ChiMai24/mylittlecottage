@@ -174,3 +174,27 @@ export function lerpParams(out: MoodParams, a: MoodParams, b: MoodParams, t: num
     else o[k] = (va as number) + ((vb as number) - (va as number)) * t
   }
 }
+
+const RAIN_SKY = c('#8d9bab')
+const RAIN_LIGHT = c('#c3cfdd')
+/** The rainy version of a mood (cozy mode): grey sky, hardly any sun, the room dimmer with its small lights on. */
+export function rainy(out: MoodParams, p: MoodParams): MoodParams {
+  lerpParams(out, p, p, 0)
+  const day = 1 - p.lamps
+  // grey the sky, but no brighter than it was
+  for (const k of ['skyZenith', 'skyMid', 'skyHorizon', 'fog', 'cloudColor'] as const) out[k].lerp(RAIN_SKY, 0.72 * day)
+  out.cloudEmissive.lerp(RAIN_LIGHT, 0.5 * day).multiplyScalar(0.8)
+  out.sunColor.lerp(RAIN_LIGHT, 0.6 * day)
+  out.sunGlowStrength *= 0.15
+  out.sunIntensity *= 0.22
+  out.hemiIntensity *= 0.62
+  out.stars *= 0.15
+  out.moon *= 0.3
+  out.fireflies *= 0.1
+  out.indoorGain *= 0.72
+  out.indoorFill.multiplyScalar(0.5)
+  out.fairy = Math.max(p.fairy, 0.9)
+  out.bloom = Math.max(p.bloom, 0.55)
+  out.smoke = Math.max(p.smoke, 0.7)
+  return out
+}

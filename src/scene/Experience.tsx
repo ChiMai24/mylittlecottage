@@ -15,6 +15,15 @@ import { Avatar } from '../avatar/Avatar'
 import { PondLife } from '../avatar/PondLife'
 import { TourDriver } from '../avatar/TourDriver'
 import { CameraGlide } from '../interaction/cameraGlide'
+import { BookSpines } from '../play/BookSpines'
+import { Butterflies } from '../play/Butterflies'
+import { CozyMode } from '../play/CozyMode'
+import { GrowthPoster } from '../play/GrowthPoster'
+import { Ladybugs } from '../play/Ladybugs'
+import { MonitorPage } from '../play/MonitorPage'
+import { PhotoShot } from '../play/PhotoShot'
+import { Sparkles } from '../play/Sparkles'
+import { Vase } from '../play/Vase'
 import { NightLights } from './NightLights'
 import { PostFX } from './PostFX'
 import { Room } from './Room'
@@ -122,6 +131,15 @@ export function Experience({ quality, onLampClick }: { quality: QualitySettings;
         <Cutaway shadows={quality.shadows} />
         <DoorFlyIn />
         <ChimneySmoke />
+        <BookSpines />
+        <Vase />
+        <Ladybugs />
+        <Butterflies />
+        <GrowthPoster />
+        <Sparkles />
+        <CozyMode />
+        <MonitorPage />
+        <PhotoShot />
         <SceneReady />
         <Interactions onLampClick={onLampClick} />
       </Suspense>

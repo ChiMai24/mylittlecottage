@@ -2,7 +2,7 @@
 // component reads each frame. Changing mood cross-fades over FADE_SECONDS.
 
 import { useSyncExternalStore } from 'react'
-import { cloneParams, lerpParams, moodFromUrl, MOODS, type MoodName, type MoodParams } from './moods'
+import { cloneParams, lerpParams, moodFromUrl, MOODS, rainy, type MoodName, type MoodParams } from './moods'
 
 export const FADE_SECONDS = 2
 
@@ -12,8 +12,12 @@ type MoodState = {
   to: MoodParams
   /** 0..1 progress of the current fade (1 = settled). */
   t: number
-  /** Eased blend of from → to, updated by <MoodDriver />. */
+  /** Eased blend of from → to, before any rain. */
+  base: MoodParams
+  /** What the scene shows: `base`, plus the rain of cozy mode. Updated by <MoodDriver />. */
   current: MoodParams
+  /** 0 = dry, 1 = the rainy, dimmed version of the mood (cozy mode). */
+  rain: number
   /** Previous and current mood names, for lightmap cross-fades. */
   fromName: MoodName
   /** True on frames where `current` changed (fading). Static work (shadow maps, env map) redraws then. */
@@ -26,7 +30,9 @@ export const mood: MoodState = {
   from: MOODS.morning,
   to: MOODS.morning,
   t: 1,
+  base: cloneParams(MOODS.morning),
   current: cloneParams(MOODS.morning),
+  rain: 0,
   changing: true,
 }
 
@@ -37,22 +43,42 @@ let settleFrames = 2
 export function setMood(name: MoodName, instant = false) {
   if (name === mood.name && mood.t >= 1 && !instant) return
   // start the fade from wherever the blend currently is
-  mood.from = cloneParams(mood.current)
+  mood.from = cloneParams(mood.base)
   mood.fromName = mood.name
   mood.to = MOODS[name]
   mood.name = name
   mood.t = instant ? 1 : 0
   if (instant) {
     mood.fromName = name
-    lerpParams(mood.current, mood.to, mood.to, 1)
+    lerpParams(mood.base, mood.to, mood.to, 1)
+    blendRain()
   }
   mood.changing = true
   settleFrames = 2
   listeners.forEach((l) => l())
 }
 
+let raining = false
+const RAIN_SECONDS = 2.5
+/** Cozy mode's weather: rain outside and dimmer light, faded in and out. */
+export const setRain = (on: boolean) => {
+  raining = on
+}
+const wet = cloneParams(MOODS.morning)
+function blendRain() {
+  const r = mood.rain
+  lerpParams(mood.current, mood.base, rainy(wet, mood.base), r * r * (3 - 2 * r))
+}
+
 /** Advance the fade. Called once per frame by <MoodDriver />. */
 export function stepMood(dt: number) {
+  const goal = raining ? 1 : 0
+  if (mood.rain !== goal) {
+    const step = dt / RAIN_SECONDS
+    mood.rain = goal > mood.rain ? Math.min(1, mood.rain + step) : Math.max(0, mood.rain - step)
+    settleFrames = 2
+    if (mood.t >= 1) blendRain()
+  }
   if (mood.t >= 1) {
     mood.changing = settleFrames > 0
     if (settleFrames > 0) settleFrames--
@@ -60,7 +86,8 @@ export function stepMood(dt: number) {
   }
   mood.t = Math.min(1, mood.t + dt / FADE_SECONDS)
   const e = mood.t * mood.t * (3 - 2 * mood.t)
-  lerpParams(mood.current, mood.from, mood.to, e)
+  lerpParams(mood.base, mood.from, mood.to, e)
+  blendRain()
   mood.changing = true
 }
 

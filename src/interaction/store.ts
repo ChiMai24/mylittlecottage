@@ -18,6 +18,8 @@ export type OpenPanel = Picked & {
   title: string
   /** Data URL of the object's own picture (postcard or poster print), if it has one. */
   picture: string | null
+  /** Where the object was on screen when clicked (px): a postcard grows from here. */
+  from?: { x: number; y: number; w: number; h: number } | null
 }
 
 type State = { hovered: Picked | null; open: OpenPanel | null }
@@ -42,6 +44,17 @@ export function openPanel(open: OpenPanel | null) {
 }
 
 export const closePanel = () => openPanel(null)
+
+let asked: { id: string; item: string | null } | null = null
+/** Open an object from a panel, as if it had been clicked. Interactions.tsx picks it up on the next frame. */
+export const askToOpen = (id: string, item: string | null = null) => {
+  asked = { id, item }
+}
+export const takeAsked = () => {
+  const a = asked
+  asked = null
+  return a
+}
 
 export function useInteraction() {
   return useSyncExternalStore(

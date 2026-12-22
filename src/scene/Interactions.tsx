@@ -3,8 +3,10 @@
 // - Hover (mouse): the object gets a soft pink-white glow, strongest at its
 //   edges (a rim-lit overlay drawn over its own geometry), and a pointer cursor.
 //   No glow on the object whose panel is open, so it can be seen clearly.
-// - Click or tap: the object grows to 108% and springs back over 0.3 s, the
-//   camera glides to face it, and its panel opens.
+// - Click or tap: the object grows to 108% and springs back over 0.3 s (soft
+//   toys squish instead), the camera glides to face it, and its panel opens.
+//   Some objects do their own thing instead of a panel: see `activate`.
+// - A flower that's close enough to see is picked; its flower goes in the vase.
 // - Clicking the avatar glides to face her and opens the chat; clicking the
 //   floor or the meadow anywhere else sends her walking there (a little ring
 //   marks the spot). Both wait while the tour is running.
@@ -34,16 +36,21 @@ import {
   type SkinnedMesh,
 } from 'three'
 import { bodyHit } from '../avatar/bodyHit'
-import { avatarGroundY } from '../avatar/ground'
+import { avatarGroundY, insideRoom } from '../avatar/ground'
 import { clampTarget } from '../avatar/navigation'
-import { avatarPose, avatarState, clearBubble, stopWalking, walkTo } from '../avatar/store'
-import { SIT_OFFSET } from '../avatar/Avatar'
+import { avatarPose, avatarState, clearBubble, SEATED_BODY, stopWalking, walkTo } from '../avatar/store'
 import { tourActive } from '../avatar/tour'
 import { openChat } from '../chat/store'
 import { INTERACTIONS, isClickable, type Interaction } from '../config/interactions'
+import { profileLink } from '../content/objects'
 import { cameraBusy, frameView, glideCamera } from '../interaction/cameraGlide'
-import { closePanel, interactionState, openPanel, setHovered, type Picked } from '../interaction/store'
+import { closePanel, interactionState, openPanel, setHovered, takeAsked, type OpenPanel, type Picked } from '../interaction/store'
+import { flowerAt, pickFlower } from '../meadow/flowerPicking'
 import { mood } from '../mood/store'
+import { releaseButterflies } from '../play/Butterflies'
+import { liftBrain } from '../play/GrowthPoster'
+import { sparkle } from '../play/Sparkles'
+import { addFlower, findLadybug, playState, setMode, type LadybugId } from '../play/store'
 
 /** Meshes that block picking: walls, the cottage's outside and the roof. */
 const OCCLUDERS = /^(Wall_(Back|Left|Right|Front)_(Body|Stone)|Roof_(Tiles|Soffit)|Floor_Marble)$/
@@ -51,11 +58,14 @@ const OCCLUDERS = /^(Wall_(Back|Left|Right|Front)_(Body|Stone)|Roof_(Tiles|Soffi
 const SMALL_ON_SCREEN = 45
 const PULSE_SECONDS = 0.3
 const PULSE_SCALE = 0.08
+/** A soft toy's squish: longer, and it wobbles as it settles. */
+const SQUISH_SECONDS = 0.95
+const SQUISH_DEPTH = 0.34
 /** A tap or click moves the pointer less than this (px); more is a drag to orbit. */
 const CLICK_SLOP = 6
 
 type Controls = { target: Vector3; enabled: boolean; update: () => void }
-type Pulse = { meshes: Mesh[]; centre: Vector3; t: number; base: Map<Mesh, { pos: Vector3; scale: Vector3 }> }
+type Pulse = { meshes: Mesh[]; squish: boolean; centre: Vector3; t: number; base: Map<Mesh, { pos: Vector3; scale: Vector3 }> }
 
 /** Soft pink-white glow: a faint wash plus a rim that brightens where the surface turns away. */
 function glowMaterial() {
@@ -145,17 +155,26 @@ function pictureOf(scene: Object3D, meshName: string) {
   return url
 }
 
+let roomScene: Object3D | null = null
+/** A postcard's picture, for the travel map. */
+export const postcardPicture = (id: string) => (roomScene ? pictureOf(roomScene, `Postcard_${id}_Print`) : null)
+
 export function Interactions({ onLampClick }: { onLampClick: () => void }) {
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const gl = useThree((s) => s.gl)
   const controls = useThree((s) => s.controls) as unknown as Controls | null
 
+  useEffect(() => {
+    roomScene = scene
+  }, [scene])
+
   const lookup = useRef<{ owner: Map<Mesh, Interaction>; pickables: Mesh[]; occluders: Set<Mesh>; partial: boolean } | null>(null)
   const pointer = useRef({ x: 0, y: 0, dirty: false, inside: false, downX: 0, downY: 0, downId: -1 })
   const pulse = useRef<Pulse | null>(null)
+  const liftedCard = useRef<Mesh[] | null>(null)
   const pendingOpen = useRef<{ at: number; open: () => void } | null>(null)
-  const tools = useMemo(() => ({ ray: new Raycaster(), ndc: new Vector2(), box: new Box3(), v: new Vector3() }), [])
+  const tools = useMemo(() => ({ ray: new Raycaster(), ndc: new Vector2(), box: new Box3(), v: new Vector3(), scale: new Vector3() }), [])
 
   /** Find every clickable mesh once the room has loaded. */
   const build = () => {
@@ -232,7 +251,7 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
   /** What's under the pointer: the nearest clickable mesh not hidden behind a wall. */
   const pick = (clientX: number, clientY: number): Picked | null => {
     const l = lookup.current
-    if (!l || (controls && !controls.enabled) || tourActive()) return null
+    if (!l || (controls && !controls.enabled) || tourActive() || playState().mode === 'photo') return null
     aim(clientX, clientY)
     const hits = tools.ray.intersectObjects(l.pickables, false)
     for (const h of hits) {
@@ -242,13 +261,54 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
       const it = l.owner.get(mesh)!
       if (it.id === 'avatar' && !onAvatar(h)) continue
       if (it.nightOnly && mood.name !== 'night') continue
+      if (it.when && !it.when()) continue
       const item = it.item ? it.item(mesh.name) : null
-      const meshes = [...l.owner.entries()]
-        .filter(([m, o]) => o === it && (!it.item || it.item(m.name) === item))
-        .map(([m]) => m)
-      return { interaction: it, item, meshes }
+      return { interaction: it, item, meshes: meshesOf(it, item) }
     }
     return null
+  }
+
+  /** The meshes that make up an object, or one of its items. */
+  const meshesOf = (it: Interaction, item: string | null) =>
+    [...(lookup.current?.owner.entries() ?? [])].filter(([m, o]) => o === it && (!it.item || it.item(m.name) === item)).map(([m]) => m)
+
+  /** The flower under the pointer, if it's close enough to pick and nothing's in front of it. Call after `pick`. */
+  const flowerUnder = (clientX: number, clientY: number) => {
+    const l = lookup.current
+    if (!l || (controls && !controls.enabled) || tourActive() || playState().mode || insideRoom(camera.position.x, camera.position.z)) return null
+    aim(clientX, clientY)
+    const flower = flowerAt(tools.ray.ray, camera, gl.domElement.clientHeight)
+    if (!flower) return null
+    const blocker = tools.ray.intersectObjects([...l.occluders], false).find((h) => shown(h.object))
+    if (blocker && blocker.distance < flower.distance) return null
+    const ground = groundHit(tools.ray.ray)
+    return ground && ground.distanceTo(tools.ray.ray.origin) < flower.distance - 0.1 ? null : flower
+  }
+
+  /** Where some meshes are on screen (px), or null when they're not in view. */
+  const onScreen = (meshes: Mesh[]): OpenPanel['from'] => {
+    tools.box.makeEmpty()
+    for (const m of meshes) tools.box.expandByObject(m)
+    const rect = gl.domElement.getBoundingClientRect()
+    const { min, max } = tools.box
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+    for (const x of [min.x, max.x])
+      for (const y of [min.y, max.y])
+        for (const z of [min.z, max.z]) {
+          tools.v.set(x, y, z).project(camera)
+          if (tools.v.z > 1) return null // behind the camera
+          x0 = Math.min(x0, tools.v.x)
+          x1 = Math.max(x1, tools.v.x)
+          y0 = Math.min(y0, tools.v.y)
+          y1 = Math.max(y1, tools.v.y)
+        }
+    if (x1 < -1 || x0 > 1 || y1 < -1 || y0 > 1 || !meshes.every(shown)) return null
+    return {
+      x: rect.left + ((x0 + 1) / 2) * rect.width,
+      y: rect.top + ((1 - y1) / 2) * rect.height,
+      w: ((x1 - x0) / 2) * rect.width,
+      h: ((y1 - y0) / 2) * rect.height,
+    }
   }
 
   // pointer events on the canvas
@@ -275,8 +335,12 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
       if (e.pointerId !== p.downId || e.button > 0) return
       p.downId = -1
       if (Math.hypot(e.clientX - p.downX, e.clientY - p.downY) > CLICK_SLOP) return // a drag to orbit
+      if (playState().mode === 'photo') return
       const picked = pick(e.clientX, e.clientY)
-      if (picked) activate(picked)
+      if (picked) return activate(picked)
+      const flower = flowerUnder(e.clientX, e.clientY)
+      const colour = flower && pickFlower(flower.i)
+      if (colour) addFlower(colour)
       else groundClick(e.clientX, e.clientY)
     }
     el.addEventListener('pointermove', move)
@@ -300,10 +364,15 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
       closePanel()
       clearBubble()
       const dir = new Vector3(Math.sin(avatarPose.heading), 0, Math.cos(avatarPose.heading))
-      const seated = avatarState().seat
+      const { seat: seated } = avatarState()
       const her = avatarPose.position.clone()
-      her.y += seated ? 0.85 : 1.05
-      if (seated) her.add(new Vector3(SIT_OFFSET.x, 0, SIT_OFFSET.z).applyAxisAngle(camera.up, avatarPose.heading))
+      her.y += 1.05
+      if (seated) {
+        const { x, y, z } = SEATED_BODY[seated.clip]
+        her.add(new Vector3(x, y + Math.max(0, seated.lift), z).applyAxisAngle(camera.up, avatarPose.heading))
+        her.x += seated.slide?.x ?? 0
+        her.z += seated.slide?.z ?? 0
+      }
       // face her from the camera's side when she's turned away
       const toCam = new Vector3().subVectors(camera.position, her).setY(0).normalize()
       if (!seated && dir.dot(toCam) < 0.2) dir.copy(toCam)
@@ -313,27 +382,71 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
       openChat()
       return
     }
-    startPulse(picked.meshes)
-    if (it.action === 'colourWheel') {
-      onLampClick()
+    if (it.action === 'ladybug') {
+      // off it flies; the last one brings Chi's note once it's gone
+      closePanel()
+      if (!picked.item) openSoon(picked, 0) // asked for by the ladybug counter
+      else if (findLadybug(picked.item as LadybugId)) openSoon(picked, 1700)
       return
     }
+    if (it.action === 'postcard') {
+      // the card comes to the visitor (PostcardView), so the camera stays where it is
+      openSoon({ ...picked, from: onScreen(picked.meshes) }, 0)
+      return
+    }
+    startPulse(picked.meshes, it.bounce === 'squish')
+    switch (it.action) {
+      case 'colourWheel':
+        return onLampClick()
+      case 'plushSquish':
+        if (picked.item === 'Winkicorn') sparkle(tools.box.getCenter(new Vector3()), tools.box.getSize(new Vector3()))
+        return
+      case 'openProfileLink': {
+        const link = profileLink(picked.item ?? '')
+        if (!link) break // not written yet: the panel says so
+        window.open(link, '_blank', 'noopener')
+        return
+      }
+      case 'cozyMode':
+        closePanel()
+        setMode('cozy')
+        return
+      case 'photoMode':
+        closePanel()
+        setMode('photo')
+        return
+      case 'butterfliesTakeFlight':
+        closePanel()
+        startGlide(picked.meshes, it, false)
+        releaseButterflies()
+        return
+      case 'quoteOfTheDay':
+        liftBrain()
+    }
     if (it.focus !== false) startGlide(picked.meshes, it)
+    openSoon(picked, PULSE_SECONDS * 800)
+  }
+
+  /** Open the object's panel after a moment. */
+  const openSoon = (picked: Picked & Pick<OpenPanel, 'from'>, ms: number) => {
+    const it = picked.interaction
     const title = picked.item && it.itemTitle ? it.itemTitle(picked.item) : it.title
     const pictureName = typeof it.picture === 'function' ? (picked.item ? it.picture(picked.item) : null) : it.picture
     pendingOpen.current = {
-      at: performance.now() + PULSE_SECONDS * 800,
+      at: performance.now() + ms,
       open: () => openPanel({ ...picked, title, picture: pictureName ? pictureOf(scene, pictureName) : null }),
     }
   }
 
-  const startPulse = (meshes: Mesh[]) => {
+  const startPulse = (meshes: Mesh[], squish = false) => {
     finishPulse()
     tools.box.makeEmpty()
     for (const m of meshes) tools.box.expandByObject(m)
     const base = new Map<Mesh, { pos: Vector3; scale: Vector3 }>()
     for (const m of meshes) base.set(m, { pos: m.position.clone(), scale: m.scale.clone() })
-    pulse.current = { meshes, centre: tools.box.getCenter(new Vector3()), t: 0, base }
+    const centre = tools.box.getCenter(new Vector3())
+    if (squish) centre.y = tools.box.min.y // it sits where it is and squashes down
+    pulse.current = { meshes, squish, centre, t: 0, base }
   }
 
   const finishPulse = () => {
@@ -348,7 +461,7 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
   }
 
   /** Glide so the object fills about half the view, from the open side, a little to the left of a side panel. */
-  const startGlide = (meshes: Mesh[], it: Interaction) => {
+  const startGlide = (meshes: Mesh[], it: Interaction, panel = true) => {
     tools.box.makeEmpty()
     for (const m of meshes) tools.box.expandByObject(m)
     const centre = tools.box.getCenter(new Vector3())
@@ -373,7 +486,7 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
 
     const halfFov = ((camera.fov * Math.PI) / 180) / 2
     const dist = it.distance ?? Math.max(0.6, radius / (Math.tan(halfFov) * 0.42))
-    const { toPos, toTarget } = frameView(centre, dir, dist, camera)
+    const { toPos, toTarget } = frameView(centre, dir, dist, camera, panel)
     glideCamera(toPos, toTarget)
   }
 
@@ -400,6 +513,7 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
     overlays.current = []
     if (!meshes) return
     for (const m of meshes) {
+      if (m.userData.noGlow) continue // click targets, and the flowers in the vase
       const o = new Mesh(m.geometry, overlayMaterial)
       o.raycast = () => {}
       o.renderOrder = 10
@@ -419,10 +533,9 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
     if (p.dirty || cameraBusy() || (controls && !controls.enabled)) {
       p.dirty = false
       const hovered = p.inside ? pick(p.x, p.y) : null
-      const before = interactionState().hovered
       setHovered(hovered)
-      const after = interactionState().hovered
-      if (before !== after) gl.domElement.style.cursor = after ? 'pointer' : ''
+      const cursor = hovered || (p.inside && flowerUnder(p.x, p.y)) ? 'pointer' : ''
+      if (gl.domElement.style.cursor !== cursor) gl.domElement.style.cursor = cursor
     }
     // glow on hover, but not on the object whose panel is open: the camera is already on it
     const { hovered, open } = interactionState()
@@ -432,14 +545,19 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
     // click bounce
     const pl = pulse.current
     if (pl) {
-      pl.t += dt / PULSE_SECONDS
+      pl.t += Math.min(dt, 0.05) / (pl.squish ? SQUISH_SECONDS : PULSE_SECONDS)
       if (pl.t >= 1) finishPulse()
       else {
-        const s = 1 + PULSE_SCALE * Math.sin(Math.PI * pl.t) * (1 - 0.25 * pl.t)
+        const s = tools.scale.setScalar(1 + PULSE_SCALE * Math.sin(Math.PI * pl.t) * (1 - 0.25 * pl.t))
+        if (pl.squish) {
+          // down, up past its height, and a wobble that dies away; it bulges as it flattens
+          const squash = SQUISH_DEPTH * Math.sin(pl.t * Math.PI * 5) * Math.pow(1 - pl.t, 1.6)
+          s.set(1 + squash * 0.45, 1 - squash, 1 + squash * 0.45)
+        }
         for (const [m, b] of pl.base) {
           const c = m.parent ? m.parent.worldToLocal(tools.v.copy(pl.centre)) : tools.v.copy(pl.centre)
-          m.scale.copy(b.scale).multiplyScalar(s)
-          m.position.copy(b.pos).sub(c).multiplyScalar(s).add(c)
+          m.scale.copy(b.scale).multiply(s)
+          m.position.copy(b.pos).sub(c).multiply(s).add(c)
         }
         gl.shadowMap.needsUpdate = true
       }
@@ -452,6 +570,19 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
       ringMaterial.opacity = 0.85 * ringLife.current
       ring.scale.setScalar(0.6 + 0.6 * (1 - ringLife.current))
     }
+
+    // an open postcard has left the wall: hide it there until it's put back
+    const lifted = open?.interaction.action === 'postcard' ? open.meshes : null
+    if (lifted !== liftedCard.current) {
+      liftedCard.current?.forEach((m) => (m.visible = true))
+      lifted?.forEach((m) => (m.visible = false))
+      liftedCard.current = lifted
+    }
+
+    // a panel asked for another object (the travel map's postcards)
+    const asked = takeAsked()
+    const it = asked && INTERACTIONS.find((i) => i.id === asked.id)
+    if (it) activate({ interaction: it, item: asked.item, meshes: meshesOf(it, asked.item) })
 
     // open the panel once the bounce has peaked
     if (pendingOpen.current && performance.now() >= pendingOpen.current.at) {
