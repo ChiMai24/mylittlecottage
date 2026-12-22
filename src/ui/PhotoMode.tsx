@@ -3,6 +3,7 @@
 // the visitor's own message, ready to download. Nothing leaves their computer.
 
 import { useEffect, useRef, useState } from 'react'
+import { playSound } from '../audio/sfx'
 import { STAMP } from '../content/objects'
 import { takePhoto } from '../play/PhotoShot'
 import { setMode } from '../play/store'
@@ -20,6 +21,7 @@ export function PhotoMode() {
     const r = frame.current!.getBoundingClientRect()
     const shot = await takePhoto({ x: r.left, y: r.top, w: r.width, h: r.height }, PHOTO_WIDTH)
     setFlash((n) => n + 1)
+    playSound('shutter')
     setPhoto(shot)
   }
 
@@ -49,7 +51,7 @@ export function PhotoMode() {
       {!photo && (
         <div className="photo-bar" role="region" aria-label="Photo mode">
           <span>Drag and zoom to frame your shot</span>
-          <button className="shutter" onClick={() => void snap()} aria-label="Take the picture" />
+          <button className="shutter" data-quiet onClick={() => void snap()} aria-label="Take the picture" />
           <button className="hud-button" onClick={leave}>
             Done
           </button>

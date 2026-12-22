@@ -2,6 +2,7 @@
 // of the screen, flips over to show Chi's words, and can become a jigsaw.
 // Closing it sends it back to the wall.
 
+import { playSound } from '../../audio/sfx'
 import { useEffect, useRef, useState } from 'react'
 import { PINS, POSTCARDS } from '../../content/objects'
 import { askToOpen, closePanel, type OpenPanel } from '../../interaction/store'
@@ -23,6 +24,12 @@ export function PostcardView({ open }: { open: OpenPanel }) {
   const [solved, setSolved] = useState<string[]>(() => load<string[]>(SOLVED_KEY, [], Array.isArray))
   const card = useRef<HTMLDivElement>(null)
   const closing = useRef(false)
+
+  const turned = useRef(false)
+  useEffect(() => {
+    if (turned.current || side === 'back') playSound('page')
+    turned.current = true
+  }, [side])
 
   // the picture's shape decides the card's
   useEffect(() => {

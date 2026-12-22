@@ -15,6 +15,7 @@ import { Avatar } from '../avatar/Avatar'
 import { PondLife } from '../avatar/PondLife'
 import { TourDriver } from '../avatar/TourDriver'
 import { CameraGlide } from '../interaction/cameraGlide'
+import { SoundScape } from '../audio/SoundScape'
 import { BookSpines } from '../play/BookSpines'
 import { Butterflies } from '../play/Butterflies'
 import { CozyMode } from '../play/CozyMode'
@@ -137,6 +138,7 @@ export function Experience({ quality, onLampClick }: { quality: QualitySettings;
         <Butterflies />
         <GrowthPoster />
         <Sparkles />
+        <SoundScape />
         <CozyMode />
         <MonitorPage />
         <PhotoShot />

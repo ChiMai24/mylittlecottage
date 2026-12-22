@@ -89,7 +89,7 @@ From outside, the room is a closed sandstone cottage: stone outer walls, a front
 - **Mailbox** (`src/ui/Mailbox.tsx`, `server/mail.ts`, `api/mail.ts`): a round mailbox button in the top-right corner (left of the lamp button at night) opens a letter form: optional name, optional email (so Chi can write back; it becomes the email's Reply-To), the letter (up to 2000 characters) and a hidden honeypot field that drops bot letters. The server sends it through Resend with `RESEND_API_KEY` to `MAIL_TO` (optionally from `MAIL_FROM`), 3 letters per visitor per hour. Chi's address lives only in the server's environment, never in the code or the repo. Without a domain verified at Resend, letters come from onboarding@resend.dev and can only go to the Resend account's own email. Without the settings, the form says the mailbox isn't open yet. The panel, chat, mailbox and lamp wheel close each other (`App.tsx`).
 
 ## Object interactions (Phase 5, built)
-Everything in the plan's Phase 5 table except the closet and the desk drawer, which are for later. Sound (rain, reading music) is Phase 6.
+Everything in the plan's Phase 5 table except the closet and the desk drawer, which are for later.
 - **Content** comes from `content/` through `src/content/objects.ts` (markdown sections, `sections.ts`). An empty field shows a marked placeholder (`ToWrite`) that names the file to fill in.
 - **`activate()` in `Interactions.tsx`** decides what a click does, per action. `askToOpen(id, item)` opens an object from a panel, as if it had been clicked.
 - **`src/play/store.ts`** holds the play state: `mode` (`cozy`, `photo` or null), the picked `bouquet`, the ladybugs `found`, and the `toast`. `App.tsx` closes the other pop-ups when a mode starts; photo mode hides all the other buttons.
@@ -104,6 +104,16 @@ Everything in the plan's Phase 5 table except the closet and the desk drawer, wh
 - **Meadow flowers** (`src/meadow/flowerPicking.ts`): a click on a blossom puts it in the vase on the cart (`Vase.tsx`, up to `VASE_HOLDS`).
 - **Five ladybugs** (`Ladybugs.tsx`): finding all of them opens Chi's note. **Plushies** squish and sparkle. **Social cubes** open their link in a new tab, or say it's missing.
 - **Styles** are in `src/ui/panels/panels.css`. It loads before `styles.css`, so overriding `.info-panel` there needs a more specific selector (`.info-panel.map-panel`).
+
+## Music and sound (Phase 6, built)
+Everything is original: no recordings, samples or downloads (`public/audio/CREDITS.md`).
+- **Music:** four pieces, written as notes in `scripts/music/scores.mjs` and synthesized by `synth.mjs` (felt piano, music box, strings, reverb). `node scripts/music/build.mjs` renders them to `public/audio/music/*.aac` (about 20 s; encodes with the installed Chrome; `--wav folder` also keeps WAVs). Day, Dawn and Night have their own; Night is the Day waltz on a music box; `reading` plays in cozy mode.
+- **Swapping a track:** put the file in `public/audio/music/`, change its name in `src/config/music.ts`, and add its source and licence to the credits.
+- **`src/audio/engine.ts`:** one AudioContext, made at the visitor's first click or key press (browsers block sound before that). Music, outdoors and click sounds are separate channels. It sleeps when sound is off or the tab is hidden.
+- **`music.ts`:** two players cross-fade (about 2.6 s). A piece rests 7 s before it repeats. A file is fetched only when its turn comes.
+- **`ambience.ts`:** wind, birds (day and dawn), crickets and frogs (night), the pond, and cozy mode's rain, all made live. They are heard from their places and go softer and duller indoors. `SoundScape.tsx` steps it from the camera.
+- **`sfx.ts`:** the click sounds: `playSound(id)`. `CLICK_SOUND` in `Interactions.tsx` maps an object's action to its sound (default a soft pop). Every page button taps, except inside `[data-quiet]`.
+- **Speaker button** (`src/ui/SoundButton.tsx`): on/off and two volumes, saved as `chi-room:sound`.
 
 ## Content Chi will add
 `content/` holds `about-chi.md`, the postcard stories, book reviews, project write-ups, tour lines, arrival bubbles, quotes, travel map, photo stamp, ladybug note and social links (`content/README.md` lists what goes where). Never invent facts about Chi: if content is missing, use a clearly marked placeholder and ask.

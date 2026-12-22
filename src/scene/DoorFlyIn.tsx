@@ -10,6 +10,7 @@
 import { Html } from '@react-three/drei'
 import { createPortal, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useRef, useState } from 'react'
+import { playSound } from '../audio/sfx'
 import { tourActive } from '../avatar/tour'
 import { cameraBusy } from '../interaction/cameraGlide'
 import { Box3, CatmullRomCurve3, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three'
@@ -119,6 +120,7 @@ export function DoorFlyIn() {
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > 6 || !doorShown() || flight.current || tourActive()) return // a drag to orbit, or the wall is down
     e.stopPropagation()
+    playSound('door')
     flyIn()
   }
   return createPortal(

@@ -2,6 +2,7 @@
 // A piece let go near its place snaps in. Works with a mouse or a finger.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { playSound } from '../../audio/sfx'
 import { Petals } from './Paper'
 
 type Piece = { id: number; col: number; row: number; x: number; y: number; placed: boolean }
@@ -88,7 +89,9 @@ export function Jigsaw({ picture, aspect, onSolved }: { picture: string; aspect:
 
   const solved = pieces.length > 0 && pieces.every((p) => p.placed)
   useEffect(() => {
-    if (solved) onSolved()
+    if (!solved) return
+    playSound('win')
+    onSolved()
   }, [solved]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const point = (e: React.PointerEvent) => {
@@ -110,6 +113,10 @@ export function Jigsaw({ picture, aspect, onSolved }: { picture: string; aspect:
     const y = Math.min(Math.max(at.y - d.dy, -ph * 0.3), view.h - ph * 0.7)
     setPieces((all) => all.map((p) => (p.id === d.id ? { ...p, x, y } : p)))
   }
+  const placed = pieces.filter((p) => p.placed).length
+  useEffect(() => {
+    if (placed && !solved) playSound('place')
+  }, [placed, solved])
   const drop = () => {
     const d = drag.current
     drag.current = null

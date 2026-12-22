@@ -4,6 +4,7 @@
 // the visitor's browser, so they can leave and come back to it.
 
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { playSound } from '../../audio/sfx'
 import { boxOf, colOf, rowOf, type Difficulty, type Puzzle } from '../../games/killer'
 import { load, save } from '../../play/store'
 import { Paper, Petals } from './Paper'
@@ -108,6 +109,18 @@ export function SudokuPanel() {
     }
     w.postMessage(level)
   }
+  // the sound of whatever just changed on the paper
+  const before = useRef(game)
+  useEffect(() => {
+    const was = before.current
+    before.current = game
+    if (!game || !was || was === game) return
+    if (game.puzzle !== was.puzzle) playSound('paper')
+    else if (game.done && !was.done) playSound('win')
+    else if (game.checked !== was.checked && game.checked.length) playSound('notYet')
+    else if (game.digits !== was.digits || game.notes !== was.notes) playSound(game.digits.some((d, i) => d && d !== was.digits[i]) || game.notes.some((n, i) => n & ~was.notes[i]) ? 'pencil' : 'erase')
+  }, [game])
+
   useEffect(() => {
     if (!game) start('easy')
     board.current?.focus()
@@ -215,7 +228,7 @@ export function SudokuPanel() {
       <p className="sudoku-said" aria-live="polite">
         {said || (game?.done ? `Solved in ${clock(game.seconds)}!` : 'Each dashed cage adds up to its number, with no digit twice.')}
       </p>
-      <div className="sudoku-pad" onMouseDown={(e) => e.preventDefault() /* keep the board focused for typing */}>
+      <div className="sudoku-pad" data-quiet onMouseDown={(e) => e.preventDefault() /* keep the board focused for typing */}>
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
           <button key={d} className={`sudoku-key${noting ? ' is-note' : ''}`} disabled={left(d) <= 0 && !noting} onClick={() => put(d)} aria-label={`${noting ? 'Note ' : ''}${d}`}>
             {d}

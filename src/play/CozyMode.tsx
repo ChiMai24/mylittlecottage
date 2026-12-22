@@ -2,7 +2,7 @@
 // climbs in with a book, the camera sinks low beside her, and it starts to rain
 // outside while the room dims (`setRain`). It ends with the Leave button, or
 // when a visitor sends her somewhere else or starts the tour. The rain's sound
-// and the reading music come with Phase 6.
+// and the reading music are in src/audio/.
 
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'

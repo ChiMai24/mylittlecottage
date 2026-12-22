@@ -35,6 +35,7 @@ import {
   type PerspectiveCamera,
   type SkinnedMesh,
 } from 'three'
+import { playSound, type SoundId } from '../audio/sfx'
 import { bodyHit } from '../avatar/bodyHit'
 import { avatarGroundY, insideRoom } from '../avatar/ground'
 import { clampTarget } from '../avatar/navigation'
@@ -56,6 +57,20 @@ import { addFlower, findLadybug, playState, setMode, type LadybugId } from '../p
 const OCCLUDERS = /^(Wall_(Back|Left|Right|Front)_(Body|Stone)|Roof_(Tiles|Soffit)|Floor_Marble)$/
 /** When Chi's click cylinder is narrower than this on screen (px), anywhere on it counts: she's small and hard to hit. */
 const SMALL_ON_SCREEN = 45
+/** What a click sounds like, where it isn't the usual soft pop. */
+const CLICK_SOUND: Partial<Record<Interaction['action'], SoundId>> = {
+  killerSudoku: 'squeak',
+  plushSquish: 'squeak',
+  postcard: 'paper',
+  travelMap: 'paper',
+  bookReviews: 'page',
+  colourWheel: 'switch',
+  cozyMode: 'sink',
+  butterfliesTakeFlight: 'flutter',
+  quoteOfTheDay: 'lift',
+}
+/** Bigger toys squeak lower. */
+const SQUEAK_SIZE: Record<string, number> = { Winkicorn: 1.25, PuffMonster: 0.9 }
 const PULSE_SECONDS = 0.3
 const PULSE_SCALE = 0.08
 /** A soft toy's squish: longer, and it wobbles as it settles. */
@@ -227,6 +242,7 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
     walkTo(x, z)
     ring.position.set(x, avatarGroundY(x, z) + 0.015, z)
     ringLife.current = 1
+    playSound('pop')
   }
 
   /**
@@ -340,7 +356,10 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
       if (picked) return activate(picked)
       const flower = flowerUnder(e.clientX, e.clientY)
       const colour = flower && pickFlower(flower.i)
-      if (colour) addFlower(colour)
+      if (colour) {
+        playSound('pick')
+        addFlower(colour)
+      }
       else groundClick(e.clientX, e.clientY)
     }
     el.addEventListener('pointermove', move)
@@ -358,6 +377,7 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
   /** Click: bounce, glide the camera to face it, then open its panel. */
   const activate = (picked: Picked) => {
     const it = picked.interaction
+    if (it.action !== 'ladybug') playSound(CLICK_SOUND[it.action] ?? 'pop', it.id === 'lion' ? 1.1 : SQUEAK_SIZE[picked.item ?? ''])
     if (it.action === 'chat') {
       // stop her, glide round to face her (she sits left of the chat panel), open the chat
       stopWalking()
@@ -386,7 +406,11 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
       // off it flies; the last one brings Chi's note once it's gone
       closePanel()
       if (!picked.item) openSoon(picked, 0) // asked for by the ladybug counter
-      else if (findLadybug(picked.item as LadybugId)) openSoon(picked, 1700)
+      else {
+        const last = findLadybug(picked.item as LadybugId)
+        playSound(last ? 'win' : 'ladybug')
+        if (last) openSoon(picked, 1700)
+      }
       return
     }
     if (it.action === 'postcard') {
@@ -399,7 +423,10 @@ export function Interactions({ onLampClick }: { onLampClick: () => void }) {
       case 'colourWheel':
         return onLampClick()
       case 'plushSquish':
-        if (picked.item === 'Winkicorn') sparkle(tools.box.getCenter(new Vector3()), tools.box.getSize(new Vector3()))
+        if (picked.item === 'Winkicorn') {
+          sparkle(tools.box.getCenter(new Vector3()), tools.box.getSize(new Vector3()))
+          playSound('sparkle')
+        }
         return
       case 'openProfileLink': {
         const link = profileLink(picked.item ?? '')

@@ -15,6 +15,7 @@ import { LoadingScreen } from './ui/LoadingScreen'
 import { Mailbox } from './ui/Mailbox'
 import { PhotoMode } from './ui/PhotoMode'
 import { PlayHud } from './ui/PlayHud'
+import { SoundButton } from './ui/SoundButton'
 import { TimeOfDay } from './ui/TimeOfDay'
 import { TourControls } from './ui/TourControls'
 
@@ -95,6 +96,7 @@ export function App() {
           {mode !== 'cozy' && <TourControls />}
           <PlayHud touring={touring} />
           <div className="hud">
+            <SoundButton />
             <TimeOfDay />
             <button className="hud-button" onClick={toggle} title="Lower settings for slower devices">
               Graphics: {level === 'high' ? 'High' : 'Low'}

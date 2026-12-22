@@ -2,6 +2,7 @@
 // open. Clicking a spine on the shelf opens the same card (BookSpines.tsx,
 // which also moves the camera).
 
+import { playSound } from '../../audio/sfx'
 import { NAMED_BOOKS, type Book } from '../../content/objects'
 import { openPanel, type OpenPanel } from '../../interaction/store'
 import { Paper, ToWrite } from './Paper'
@@ -12,7 +13,10 @@ const CLOTH = ['#8c4a63', '#3f5d7d', '#5f7a4f', '#b0683f', '#6d5a8c', '#3d7a78']
 
 export function BooksPanel({ open }: { open: OpenPanel }) {
   const book = NAMED_BOOKS.find((b) => b.spine === open.item)
-  const show = (item: string | null) => openPanel({ ...open, item })
+  const show = (item: string | null) => {
+    playSound('page')
+    openPanel({ ...open, item })
+  }
   if (!book)
     return (
       <Paper title="Chi's bookshelf" className="books-panel">

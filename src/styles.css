@@ -808,3 +808,68 @@ canvas {
     min-height: 80px;
   }
 }
+
+/* ---- sound ---- */
+.sound {
+  position: relative;
+  display: flex;
+}
+
+.sound-button {
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+}
+
+.sound-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: 210px;
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  color: #5a4a3a;
+  font-size: 13px;
+  background: #fbf6ea;
+  border: 1.5px solid #e2d6bf;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(60, 40, 20, 0.2);
+}
+
+.sound-volume {
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.sound-volume input {
+  width: 100%;
+  accent-color: #e98fb8;
+  cursor: pointer;
+}
+
+.sound-volume input:disabled {
+  opacity: 0.45;
+}
+
+@media (max-width: 700px) {
+  .sound-panel {
+    right: auto;
+    left: 0;
+  }
+}
+
+/* phones: the row at the bottom is full, so the tour button and bar sit above it */
+@media (max-width: 700px) {
+  .tour-start {
+    left: 12px;
+    bottom: 66px;
+  }
+}
+
+/* the open sound panel goes over the tour button */
+.hud:has(.sound-panel) {
+  z-index: 26;
+}
