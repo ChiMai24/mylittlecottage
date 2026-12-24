@@ -18,16 +18,16 @@
 
 ## CableCar
 <!-- the painted street with a red cable car running down to the bay -->
-place:
-when:
-story:
-fun fact:
+place: Pier 39
+when: 2025 new year
+story: I stayed in Tenderloin when I visited SF for the first time, don't recommend :')
+fun fact: the coldest summer I've ever spent was a summer in San Francisco
 pin: San Francisco
 
 ## Lombard
 <!-- "The crookedest street in the world" -->
-place: Lombard Street, San Francisco
-when:
+place: 
+when: 
 story:
 fun fact:
 pin: San Francisco

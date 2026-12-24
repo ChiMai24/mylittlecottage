@@ -14,12 +14,12 @@
 
 # Work
 
-intro:
+intro: hi there, welcome to my work section! I'm currently in 
 
-## FlexPilot
+## 
 kind: Project
 summary:
-image:
+image: 
 link:
 
 ## Investment Club
