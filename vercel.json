@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "functions": {
+    "api/chat.ts": { "includeFiles": "content/about-chi.md", "maxDuration": 60 },
+    "api/mail.ts": { "maxDuration": 30 }
+  }
+}

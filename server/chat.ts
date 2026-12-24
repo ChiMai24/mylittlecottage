@@ -55,7 +55,9 @@ export function aboutChi() {
   let text = ''
   try {
     text = readFileSync(join(process.cwd(), 'content', 'about-chi.md'), 'utf8')
-  } catch {
+  } catch (e) {
+    // deployed, vercel.json puts this file beside the function
+    console.error('[chat] content/about-chi.md is missing, so the AI knows nothing about Chi:', e)
     return ''
   }
   text = text

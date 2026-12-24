@@ -1,7 +1,9 @@
 // Deployed mailbox endpoint (Vercel-style web function at /api/mail). The work
 // is in server/mail.ts; the keys come from the host's environment settings.
 
-import { handleMail } from '../server/mail'
+// The import needs its .js ending: Vercel compiles each file on its own and Node
+// then looks for exactly that name.
+import { handleMail } from '../server/mail.js'
 
 export async function POST(request: Request) {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'

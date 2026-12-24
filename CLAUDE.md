@@ -82,7 +82,7 @@ From outside, the room is a closed sandstone cottage: stone outer walls, a front
 - **Camera moves:** every scripted move goes through `src/interaction/cameraGlide.ts` (`glideCamera`, `frameView`, `followCamera`, `holdControls`). It pauses the orbit controls only on its own changes, so it doesn't fight the door fly-in.
 - **Chat:** `src/chat/store.ts` and `src/ui/ChatPanel.tsx` (cream side panel, bottom sheet on phones). The server is `server/chat.ts`, one web-standard handler for both setups:
   - **Dev:** served by a Vite middleware in `vite.config.ts`, with the key in `.env.local`.
-  - **Deployed:** `api/chat.ts`, a Vercel-style function.
+  - **Deployed:** `api/chat.ts`, a Vercel function (see Deploying).
   - **What it does:** streams Gemini's SSE back as plain text, rate-limits each visitor (15 messages per 10 min), caps message length, history and reply length, and builds the system prompt from `content/about-chi.md` (its `<!-- -->` guidance comments are stripped; the "How I talk" section and "Example replies" set her voice).
   - **Models:** `GEMINI_MODEL` (default `gemini-3.1-flash-lite`, the fastest and steadiest in testing), then `GEMINI_FALLBACK_MODELS` (default `gemini-3.5-flash-lite`, `gemini-3.7-flash`) when a model answers 503 or 429 or hasn't started answering within 8 s. Thinking is set `low`, because Gemini counts thinking tokens in the reply budget.
   - **Prompt rules:** never invent or embellish facts about Chi; ask the visitor one simple question every second or third reply (never private details); point people who want the real Chi to the mailbox; plain text with no markdown. A blank line in a reply starts a new chat bubble (`ChatPanel.tsx`), like a few short texts.
@@ -116,6 +116,12 @@ Everything is original: no recordings, samples or downloads (`public/audio/CREDI
 - **`ambience.ts`:** wind, birds (day and dawn), crickets and frogs (night), the pond, and cozy mode's rain, all made live. They are heard from their places and go softer and duller indoors. `SoundScape.tsx` steps it from the camera.
 - **`sfx.ts`:** the click sounds: `playSound(id)`. `CLICK_SOUND` in `Interactions.tsx` maps an object's action to its sound (default a soft pop). Every page button taps, except inside `[data-quiet]`.
 - **Speaker button** (`src/ui/SoundButton.tsx`): on/off and two volumes, saved as `chi-room:sound`.
+
+## Deploying (Vercel, ready but not launched yet)
+- `vercel.json` sets the framework, the functions' time limits, and `includeFiles` for `content/about-chi.md`, which the chat reads at runtime. A new file read by a server function must be added there.
+- Relative imports in `api/` and `server/` need a `.js` ending (`'../server/chat.js'`): Vercel compiles each file separately and Node looks for that exact name. The dev server doesn't catch a missing one. TypeScript 7 is fine: Vercel runs the project's own `tsc`.
+- Settings to add in the Vercel project: `GEMINI_API_KEY`, `RESEND_API_KEY`, `MAIL_TO`, and optionally the others in `.env.example`.
+- Link preview: the tags in `index.html`, `public/link-preview.jpg` (1200×630, a view of the site) and the icons `favicon.svg` and `apple-touch-icon.png`. `vite.config.ts` fills `%SITE_URL%` with Vercel's main domain, or `SITE_URL` elsewhere.
 
 ## Content Chi will add
 `content/` holds `about-chi.md`, the postcard stories, book reviews, project write-ups, tour lines, arrival bubbles, quotes, travel map, photo stamp, ladybug note and social links (`content/README.md` lists what goes where). Never invent facts about Chi: if content is missing, use a clearly marked placeholder and ask.

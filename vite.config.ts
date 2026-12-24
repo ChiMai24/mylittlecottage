@@ -45,10 +45,20 @@ function serverFunctions(env: Record<string, string>): Plugin {
   }
 }
 
+/**
+ * Link previews need the site's full address in index.html. Vercel gives it to
+ * every build (the project's main domain); SITE_URL overrides it on other hosts.
+ */
+function siteUrl(env: Record<string, string>): Plugin {
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  const url = (env.SITE_URL || (vercel ? `https://${vercel}` : '')).replace(/\/+$/, '')
+  return { name: 'site-url', transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%SITE_URL%', url) } }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    plugins: [react(), serverFunctions(env)],
+    plugins: [react(), serverFunctions(env), siteUrl(env)],
     server: { port: 5173 },
   }
 })
