@@ -1,6 +1,7 @@
 // Chi's avatar: loads public/models/avatar.glb (built by scripts/build-avatar.mjs),
 // stands her on the ground, walks or runs her along paths from navigation.ts,
-// and blends her clips: idle, walk, run, talk for chat, sitting on a chair.
+// and blends her clips: idle, walk, run, talk for chat, sitting on a chair, and
+// the ones she performs once through (waving hello and goodbye, the dance).
 // When she stops she turns straight to the camera.
 //
 // She casts no real-time shadow (the sun's shadow map is static); a soft
@@ -37,7 +38,7 @@ import { useSceneReady } from '../ui/sceneReady'
 import { avatarGroundY, insideRoom } from './ground'
 import { OpenBook } from './OpenBook'
 import { buildNavigation, navigationReady, route, type Waypoint } from './navigation'
-import { avatarPose, avatarState, clearBubble, markArrived, nextLine, say, sayLines, SEATED_BODY, useAvatar, type Clip } from './store'
+import { avatarPose, avatarState, clearBubble, markArrived, nextLine, perform, say, sayLines, SEATED_BODY, useAvatar, type Clip } from './store'
 
 export const AVATAR_URL = '/models/avatar.glb'
 const HEIGHT = 1.5 // Chi asked for 1.50 m (the plan said 1.67 m)
@@ -53,8 +54,12 @@ const FADE = 0.25
 /** Sitting down and getting up blend slower. */
 const SIT_FADE = 0.6
 const PORTAL_SECONDS = 0.7
+/** Starting to dance she turns to the camera for this long, then keeps to that direction. */
+const DANCE_TURN = 1.5
 
-type Mode = 'stand' | 'move' | 'portal' | 'gesture'
+type Mode = 'stand' | 'move' | 'portal'
+
+const hipsAt = new Vector3()
 
 /** Soft round shadow, drawn once. */
 function blobTexture() {
@@ -85,6 +90,7 @@ export function Avatar() {
   const model = useRef<Group>(null)
   const sceneReady = useSceneReady()
   const { bubble, thinking, seat } = useAvatar()
+  const shadow = useRef<Mesh>(null)
   const bubbleEl = useRef<HTMLDivElement>(null)
   const { hovered: hoveredThing } = useInteraction()
 
@@ -126,12 +132,18 @@ export function Avatar() {
   }, [gltf])
   const blob = useMemo(() => new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: 0.8 }), [])
 
+  const hips = useMemo(() => gltf.scene.getObjectByName('mixamorigHips') ?? gltf.scene.getObjectByName('mixamorig:Hips'), [gltf])
+  // sitting, her body is back on the seat and lower: her click target, bubble and shadow go with it
+  const body = seat && SEATED_BODY[seat.clip]
+  const at: [number, number, number] = body ? [body.x, body.y, body.z] : [0, 0, 0]
+
   const nav = useRef({
     path: [] as Waypoint[],
     idx: 0,
     targetId: -1,
     quiet: false,
     stroll: false,
+    shadow: 0,
     lift: 0,
     slideX: 0,
     slideZ: 0,
@@ -139,7 +151,7 @@ export function Avatar() {
     clip: null as Clip | null,
     portalT: 0,
     portalDone: false,
-    gestureUntil: 0,
+    performing: null as 'wave' | 'dance' | null,
     greeted: false,
   })
 
@@ -174,9 +186,8 @@ export function Avatar() {
     nav.current.greeted = true
     const t = setTimeout(() => {
       if (nav.current.mode !== 'stand') return // already off somewhere (the tour, a click)
-      play('gesture', true)
-      nav.current.mode = 'gesture'
-      nav.current.gestureUntil = performance.now() + 3200
+      if (avatarState().dancing) return
+      perform('wave')
       sayLines(tourLines('greeting'))
     }, 1400)
     return () => clearTimeout(t)
@@ -266,14 +277,24 @@ export function Avatar() {
       }
     }
 
-    if (n.mode === 'gesture' && performance.now() > n.gestureUntil) n.mode = 'stand'
+    // a wave or a dance: once through, then back to whatever she was doing
+    const act = n.mode === 'stand' ? s.performing : null
+    const acting = act && actions.get(act)
+    if (act !== n.performing) {
+      n.performing = act
+      if (act) play(act, true)
+    } else if (acting && acting.time > acting.getClip().duration - FADE) perform(null)
 
     if (n.mode === 'stand') {
-      play(s.seat ? s.seat.clip : (s.hold ?? 'idle'))
+      if (!act) play(s.seat ? s.seat.clip : (s.hold ?? 'idle'))
       // turn to a point she was told to face, else the camera; on a seat she faces its way
-      const fx = s.faceTo ? s.faceTo.x : camera.position.x
-      const fz = s.faceTo ? s.faceTo.z : camera.position.z
-      const want = s.seat ? s.seat.heading : Math.atan2(fx - pos.x, fz - pos.z)
+      const point = s.faceTo && !act ? s.faceTo : camera.position
+      const want =
+        act === 'dance' && acting && acting.time > DANCE_TURN
+          ? avatarPose.heading
+          : s.seat
+            ? s.seat.heading
+            : Math.atan2(point.x - pos.x, point.z - pos.z)
       avatarPose.heading += angleTo(avatarPose.heading, want) * Math.min(1, FACE_RATE * dt)
     }
 
@@ -298,6 +319,16 @@ export function Avatar() {
 
     mixer.update(dt)
 
+    // the dance steps about: her shadow goes with her hips
+    if (shadow.current && hips) {
+      hips.getWorldPosition(hipsAt)
+      const k = act === 'dance' ? 1 : 0
+      n.shadow += (k - n.shadow) * Math.min(1, dt * 5)
+      g.worldToLocal(hipsAt)
+      shadow.current.position.x = at[0] + hipsAt.x * n.shadow
+      shadow.current.position.z = at[2] + hipsAt.z * n.shadow
+    }
+
     if (s.bubble && performance.now() > s.bubble.until && !nextLine()) clearBubble()
   })
 
@@ -313,10 +344,6 @@ export function Avatar() {
   const hovered = hoveredThing?.interaction.id === 'avatar'
   const text = thinking ? '…' : bubble?.text ?? (hovered ? 'Chat with me?' : null)
 
-  // sitting, her body is back on the seat and lower: her click target and bubble go with it
-  const body = seat && SEATED_BODY[seat.clip]
-  const at: [number, number, number] = body ? [body.x, body.y, body.z] : [0, 0, 0]
-
   return (
     <group ref={root} name="Avatar">
       <group ref={model}>
@@ -326,7 +353,7 @@ export function Avatar() {
         <primitive object={hit} />
       </group>
       {seat?.reading && <OpenBook />}
-      <mesh rotation-x={-Math.PI / 2} position={[at[0], 0.012, at[2]]} visible={!seat} material={blob} renderOrder={1} raycast={() => {}}>
+      <mesh ref={shadow} rotation-x={-Math.PI / 2} position={[at[0], 0.012, at[2]]} visible={!seat} material={blob} renderOrder={1} raycast={() => {}}>
         <planeGeometry args={[0.8, 0.8]} />
       </mesh>
       {text && (

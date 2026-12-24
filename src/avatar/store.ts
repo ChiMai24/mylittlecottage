@@ -5,19 +5,19 @@
 import { useSyncExternalStore } from 'react'
 import { Vector3 } from 'three'
 
-export type Clip = 'idle' | 'walk' | 'run' | 'talk' | 'gesture' | 'sit_chair' | 'sit_to_stand' | 'sit_floor'
+export type Clip = 'idle' | 'walk' | 'run' | 'talk' | 'wave' | 'dance' | 'sit_chair' | 'sit_to_stand' | 'sit_floor'
 
 /**
  * The actions the plan asks for, mapped to the clips she has. Stand-ins chosen
  * by Chi until the real clips exist: `think` is idle, `point` adds nothing (she
- * keeps talking), `read` sits cross-legged, `wave` is the hand-on-hip gesture.
+ * keeps talking), `read` sits cross-legged.
  * Ask for actions, not clips, so a new clip only means changing this table.
  */
 export const ACTION_CLIP = {
   think: 'idle',
   point: null,
   read: 'sit_floor',
-  wave: 'gesture',
+  wave: 'wave',
 } as const satisfies Record<string, Clip | null>
 export type Action = keyof typeof ACTION_CLIP
 
@@ -45,6 +45,10 @@ type State = {
   target: { x: number; z: number; id: number; quiet: boolean; stroll: boolean } | null
   /** A clip held while she stands (chat: 'talk', or null for idle). */
   hold: Clip | null
+  /** A clip played once through while she stands (null: none, or it's over). Walking off ends it. */
+  performing: 'wave' | 'dance' | null
+  /** The visitor asked for a dance (Dance.tsx runs it). */
+  dancing: boolean
   /** "…" while the AI writes a reply. */
   thinking: boolean
   bubble: Bubble
@@ -58,7 +62,7 @@ type State = {
   faceTo: { x: number; z: number } | null
 }
 
-let state: State = { target: null, hold: null, thinking: false, bubble: null, queue: [], seat: null, arrived: -1, faceTo: null }
+let state: State = { target: null, hold: null, performing: null, dancing: false, thinking: false, bubble: null, queue: [], seat: null, arrived: -1, faceTo: null }
 const listeners = new Set<() => void>()
 const set = (patch: Partial<State>) => {
   state = { ...state, ...patch }
@@ -74,8 +78,13 @@ let nextId = 0
 /** Send her to (x, z); returns an id that `arrived` will equal when she gets there. */
 export function walkTo(x: number, z: number, quiet = false, stroll = false) {
   const id = ++nextId
-  set({ target: { x, z, id, quiet, stroll }, faceTo: null, seat: null })
+  set({ target: { x, z, id, quiet, stroll }, faceTo: null, seat: null, performing: null })
   return id
+}
+/** Stop right here (and get up). Counts as being sent somewhere, so whatever had her walking lets go; returns its id. */
+export function stayHere() {
+  set({ target: null, faceTo: null, seat: null, performing: null })
+  return ++nextId
 }
 /** The id of the last place she was sent, by anyone. */
 export const lastWalkId = () => nextId
@@ -107,6 +116,9 @@ export function holdAction(action: Action) {
   const clip = ACTION_CLIP[action]
   if (clip) holdClip(clip)
 }
+/** Play a clip once where she stands; null stops it. */
+export const perform = (performing: State['performing']) => set({ performing })
+export const setDancing = (dancing: boolean) => set({ dancing })
 /** Sit down where she stands (null: stand up). `walkTo` also gets her up. */
 export const setSeat = (seat: State['seat']) => set({ seat })
 export const setThinking = (thinking: boolean) => set({ thinking })

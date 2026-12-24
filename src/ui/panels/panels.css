@@ -1178,7 +1178,7 @@
 }
 
 /* a card held up close: the page's own buttons step aside, so they don't show through its row of buttons */
-body:has(.postcard-stage) :is(.hud, .tour-start, .tour-bar, .mailbox-button, .lamp-button, .ladybug-count),
-body:has(.work-page) :is(.tour-start, .hud, .ladybug-count) {
+body:has(.postcard-stage) :is(.hud, .chi-buttons, .tour-bar, .mailbox-button, .lamp-button, .ladybug-count),
+body:has(.work-page) :is(.chi-buttons, .hud, .ladybug-count) {
   visibility: hidden;
 }

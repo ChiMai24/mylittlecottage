@@ -653,7 +653,9 @@ canvas {
 }
 
 /* ---- guided tour ---- */
-.tour-start {
+.chi-buttons {
+  display: flex;
+  gap: 8px;
   position: fixed;
   left: 18px;
   bottom: 18px;
@@ -679,9 +681,14 @@ canvas {
   white-space: nowrap;
 }
 
-@media (max-width: 700px) {
+/* narrower windows: the bar would run into the buttons at the bottom right */
+@media (max-width: 1100px) {
   .tour-bar {
     bottom: 70px;
+  }
+}
+@media (max-width: 700px) {
+  .tour-bar {
     font-size: 13px;
   }
 }
@@ -861,15 +868,15 @@ canvas {
   }
 }
 
-/* phones: the row at the bottom is full, so the tour button and bar sit above it */
+/* phones: the row at the bottom is full, so the tour and dance buttons and the bar sit above it */
 @media (max-width: 700px) {
-  .tour-start {
+  .chi-buttons {
     left: 12px;
     bottom: 66px;
   }
 }
 
-/* the open sound panel goes over the tour button */
+/* the open sound panel goes over the tour and dance buttons */
 .hud:has(.sound-panel) {
   z-index: 26;
 }

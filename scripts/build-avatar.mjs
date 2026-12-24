@@ -6,7 +6,7 @@
 // character with every animation she picked, on one Mixamo skeleton. This keeps
 // only the clips the site uses, renames them to the site's clip names
 // (docs/PLAN.md, Phase 4), then compresses the result like the room files:
-// meshopt geometry and WebP textures. Her size (1.67 m) is set at runtime in
+// meshopt geometry and WebP textures. Her size (1.50 m) is set at runtime in
 // src/avatar/Avatar.tsx, so the source stays untouched.
 
 import { execFileSync } from 'node:child_process'
@@ -25,7 +25,8 @@ const CLIPS = {
   walk: 'Walking_Woman',
   run: 'Running',
   talk: 'Talk_with_Left_Hand_on_Hip',
-  gesture: 'Hand_on_Hip_Gesture', // stands in for wave / thumbs_up until those clips exist
+  wave: 'Wave_for_Help_4',
+  dance: 'Love_Option_Dance',
   sit_chair: 'Chair_Sit_Idle_F',
   sit_to_stand: 'Sit_to_Stand_Transition_F',
   sit_floor: 'Sit_Cross_Legged',

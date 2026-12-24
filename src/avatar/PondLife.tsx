@@ -50,6 +50,10 @@ export const goToPond = () => {
   requested = lastWalkId()
 }
 
+let living = false
+/** Is she on her way to the pond, or spending her time there? */
+export const atPond = () => living || requested >= 0
+
 export function PondLife() {
   const life = useRef({ on: false, walkId: -1, doing: 'walk' as 'walk' | 'sit' | 'look', next: 'sit' as 'sit' | 'look', until: 0, looks: 0 })
 
@@ -57,6 +61,7 @@ export function PondLife() {
     const l = life.current
     const s = avatarState()
     const now = performance.now()
+    living = l.on
 
     if (requested >= 0) {
       // a visitor (or a new tour) got to her first

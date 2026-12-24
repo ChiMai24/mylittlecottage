@@ -1,6 +1,8 @@
 // The sound desk. Browsers only allow sound after a visitor's first click or
 // key press, so everything waits for that (`onStart`). Three channels feed one
 // master: music, the outdoors (ambience.ts) and the small sounds (sfx.ts).
+// The slow part, opening the audio device and making the noises (about a second),
+// is done ahead, silently, behind the loading screen (`prepare`).
 // Hiding the tab or switching sound off fades out and puts the audio to sleep.
 
 import { onSoundChange, soundSettings } from './settings'
@@ -10,11 +12,15 @@ export type Desk = { ctx: AudioContext; music: GainNode; ambience: GainNode; sfx
 let desk: Desk | null = null
 let master: GainNode | null = null
 let sleep = 0
+let ready: { ctx: AudioContext; noise: AudioBuffer } | null = null
+const preparers: ((ctx: AudioContext) => void)[] = []
 const starters: ((d: Desk) => void)[] = []
 const wakers: ((awake: boolean) => void)[] = []
 
 /** The desk, once a visitor has clicked and sound is on; null before that. */
 export const audio = () => (desk && desk.ctx.state === 'running' ? desk : null)
+/** Runs ahead of the first click, for sounds that take a while to make. */
+export const onPrepare = (f: (ctx: AudioContext) => void) => void preparers.push(f)
 /** Runs inside the click that starts the sound. */
 export const onStart = (f: (d: Desk) => void) => void starters.push(f)
 /** Runs when the sound wakes up or goes to sleep (switched off, or the tab is hidden). */
@@ -34,8 +40,17 @@ function levels() {
   desk.sfx.gain.setTargetAtTime(loud(s.sounds), now, 0.08)
 }
 
-function build(): Desk {
+/** Everything slow. The audio stays asleep until the first click, and nothing is connected to the speakers yet. */
+function prepare() {
+  if (ready) return ready
   const ctx = new AudioContext()
+  ready = { ctx, noise: pinkNoise(ctx, 6) }
+  preparers.forEach((p) => p(ctx))
+  return ready
+}
+
+function build(): Desk {
+  const { ctx, noise } = prepare()
   const gain = (to: AudioNode, value: number) => {
     const g = ctx.createGain()
     g.gain.value = value
@@ -49,7 +64,7 @@ function build(): Desk {
   limit.connect(ctx.destination)
   master = gain(limit, 0)
   const s = soundSettings()
-  return { ctx, music: gain(master, loud(s.music) * MUSIC_LIFT), ambience: gain(master, loud(s.sounds)), sfx: gain(master, loud(s.sounds)), noise: pinkNoise(ctx, 6) }
+  return { ctx, music: gain(master, loud(s.music) * MUSIC_LIFT), ambience: gain(master, loud(s.sounds)), sfx: gain(master, loud(s.sounds)), noise }
 }
 
 /** Soft noise, the raw material for wind, water, rain and paper. Its end is blended into its start so it loops. */
@@ -113,6 +128,9 @@ const GESTURES = ['pointerup', 'click', 'keydown'] as const
 const stopListening = () => GESTURES.forEach((g) => window.removeEventListener(g, unlock, true))
 GESTURES.forEach((g) => window.addEventListener(g, unlock, true))
 document.addEventListener('visibilitychange', refresh)
+
+// while the loading screen is up; a visitor who clicks sooner gets it then
+if (soundSettings().on && typeof AudioContext !== 'undefined') setTimeout(prepare, 400)
 
 let wasOn = soundSettings().on
 onSoundChange(() => {

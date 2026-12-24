@@ -21,7 +21,7 @@ import { flyThroughDoor } from '../scene/DoorFlyIn'
 import { insideRoom } from './ground'
 import { DOOR_INSIDE, DOOR_OUTSIDE } from './navigation'
 import { goToPond } from './PondLife'
-import { avatarPose, avatarState, clearBubble, holdClip, sayLines, stopWalking, walkTo } from './store'
+import { avatarPose, avatarState, clearBubble, holdClip, perform, sayLines, stopWalking, walkTo } from './store'
 import { endTour, setTourPhase, TOUR_STOPS, tourState, type TourView } from './tour'
 
 const STAYS = 600 // seconds: a stop's last line stays up until Next
@@ -151,6 +151,7 @@ export function TourDriver() {
 
     if (t.phase === 'ending' && !r.saidBye) {
       r.saidBye = true
+      perform('wave')
       sayLines(tourLines('end'))
       endTour()
     }

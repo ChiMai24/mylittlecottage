@@ -12,6 +12,7 @@ import { KeyboardMove } from './KeyboardMove'
 import { Lighting } from './Lighting'
 import { Interactions } from './Interactions'
 import { Avatar } from '../avatar/Avatar'
+import { Dance } from '../avatar/Dance'
 import { PondLife } from '../avatar/PondLife'
 import { TourDriver } from '../avatar/TourDriver'
 import { CameraGlide } from '../interaction/cameraGlide'
@@ -151,6 +152,7 @@ export function Experience({ quality, onLampClick }: { quality: QualitySettings;
       </Suspense>
       <TourDriver />
       <PondLife />
+      <Dance />
       <CameraGlide />
       <OrbitControls
         makeDefault

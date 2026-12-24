@@ -1,26 +1,39 @@
-// "Take the tour" button, and while touring: which stop, Next and Skip.
+// "Take the tour" and "Make Chi dance" buttons, and while touring: which stop, Next and Skip.
 
-import { useAvatar } from '../avatar/store'
+import { setDancing, useAvatar } from '../avatar/store'
 import { endTour, nextStep, startTour, TOUR_STOPS, useTour } from '../avatar/tour'
 import { closeChat } from '../chat/store'
 import { closePanel } from '../interaction/store'
 
 export function TourControls() {
   const tour = useTour()
-  useAvatar() // re-render as her state changes
+  const { dancing } = useAvatar() // also re-renders as her state changes
 
   if (!tour.active)
     return (
-      <button
-        className="hud-button tour-start"
-        onClick={() => {
-          closePanel()
-          closeChat()
-          startTour()
-        }}
-      >
-        Take the tour
-      </button>
+      <div className="chi-buttons">
+        <button
+          className="hud-button"
+          onClick={() => {
+            closePanel()
+            closeChat()
+            startTour()
+          }}
+        >
+          Take the tour
+        </button>
+        <button
+          className={`hud-button${dancing ? ' is-on' : ''}`}
+          aria-pressed={dancing}
+          onClick={() => {
+            closePanel()
+            closeChat()
+            setDancing(!dancing)
+          }}
+        >
+          {dancing ? 'Stop dancing' : 'Make Chi dance'}
+        </button>
+      </div>
     )
 
   const stop = TOUR_STOPS[tour.stop]

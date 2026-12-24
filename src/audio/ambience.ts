@@ -6,7 +6,7 @@
 import { Vector3, type Camera } from 'three'
 import { POND } from '../meadow/field'
 import { mood } from '../mood/store'
-import { audio, onStart, type Desk } from './engine'
+import { audio, onPrepare, onStart, type Desk } from './engine'
 import { puff, tone } from './sfx'
 
 type Spot = { input: GainNode; panner: PannerNode }
@@ -92,6 +92,13 @@ function patterSound(ctx: AudioContext) {
   return b
 }
 
+let song: AudioBuffer
+let drops: AudioBuffer
+onPrepare((ctx) => {
+  song = cricketSong(ctx)
+  drops = patterSound(ctx)
+})
+
 onStart((d) => {
   const outside = d.ctx.createGain()
   const walls = filter(d, 'lowpass', 16000, 0.3)
@@ -107,7 +114,6 @@ onStart((d) => {
   loop(d, d.noise, 0.8).connect(filter(d, 'bandpass', 620, 0.9)).connect(water).connect(pond.input)
 
   // each cricket goes through its own gate, all opened together at night
-  const song = cricketSong(d.ctx)
   const crickets = [
     [3.8, 5.2, 1, 0.5],
     [-4.5, -3.5, 0.93, 0.4],
@@ -122,7 +128,7 @@ onStart((d) => {
   const rain = quiet(d)
   loop(d, d.noise).connect(filter(d, 'highpass', 500)).connect(filter(d, 'lowpass', 5200, 0.3)).connect(rain).connect(d.ambience)
   const patter = quiet(d)
-  loop(d, patterSound(d.ctx)).connect(patter).connect(d.ambience)
+  loop(d, drops).connect(patter).connect(d.ambience)
 
   const birdSpots = [
     [9, 4, 6],
